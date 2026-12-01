@@ -266,7 +266,14 @@ V4.ROOF = { x: -150, y: -30, s: 0.6, k: 0.56, mast: 687, hook: 80, pan: 820,
 // камера уходит влево к заводоуправлению, он едет по тросу прямо в окно правого крыла.
 V4.sceneRoof = function (level) {
   const R = V4.ROOF, S = R.s, K = R.k, HANG = 84 * K, LEG = 17;
-  const strip = V4.roofStrip || (V4.roofStrip = V4.buildStrip([{ k: 'park', s: 0.9, fy: 476 }, { k: 'park', s: 0.9, fy: 476, ov: 80, flip: true }]));
+  // слой-полоса между зданиями (Flow, tools/p7v4/build_hall2.py): зеркальной плиткой, низ на by
+  const layer = (c, k, off, s, by) => { const im = V4.img[k]; if (!im) return; const w = im.width / 2 * s, h = im.height / 2 * s;
+    for (let i = Math.floor(-off / w); i * w + off < W; i++) { const x = i * w + off; c.save(); if (((i % 2) + 2) % 2) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0); c.drawImage(im, 0, by - h, w + 0.5, h); c.restore(); } };
+  // тёплый свет фонарей забора (точки светильников на rf_fence.png, px)
+  const lamps = (c, off, sc, by) => { const im = V4.img.rf_fence; if (!im) return; const w = im.width / 2 * sc, h = im.height / 2 * sc; c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = Math.floor(-off / w) - 1; i * w + off < W + 60; i++) for (const px of [268, 990, 1150]) { const u = px / 2 * sc, x = i * w + off + (((i % 2) + 2) % 2 ? w - u : u), y = by - h + 24 / 2 * sc;
+      if (x < -60 || x > W + 60) continue; const g = c.createRadialGradient(x, y, 1, x, y + 8, 46); g.addColorStop(0, 'rgba(255,220,150,0.75)'); g.addColorStop(0.18, 'rgba(255,190,100,0.35)'); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(x - 50, y - 40, 100, 96); }
+    c.restore(); };
   const ease = k => k * k * (3 - 2 * k);
   const adm = e => ({ x: U.lerp(-430, 300, e), s: 0.4, y: 322, par: 0 });
   const sx = px => R.x + px * S, sy = py => R.y + py * S;
@@ -275,6 +282,7 @@ V4.sceneRoof = function (level) {
   const st = V4.stormStage(level, {
     bg: (c, st) => {
       V4.drawFar(c, 300 - st.sh * 0.25);
+      layer(c, 'rf_mid', -330 + st.sh * 0.45, 0.92, 330); layer(c, 'rf_street', -120 + st.sh * 0.75, 0.62, 338);   // порт и склады, ближе — улица
       V4.drawAdmin(c, 0, adm(st.e));
       const im = V4.img.shopfar; if (im) c.drawImage(im, R.x + st.sh, R.y, im.width * S, im.height * S);
     },
@@ -286,7 +294,7 @@ V4.sceneRoof = function (level) {
       }
       const [hx, hy] = hook(st), [ex, ey] = V4.adminWin(adm(st.e));
       V4.drawCable(c, hx, hy, ex, ey, 14, 'rgba(176,186,206,0.9)');
-      c.drawImage(strip.cv, 2500 - st.sh * 2.5, 0, W * 2, H * 2, 0, 138, W, H);   // ближний план: забор и деревья, едут быстрее здания
+      layer(c, 'rf_fence', -160 + st.sh * 2.2, 0.86, H + 92); lamps(c, -160 + st.sh * 2.2, 0.86, H + 92);   // ближний план: забор с фонарями, едет быстрее здания
     },
   });
   st.sh = 0; st.e = 0; st.behind = true;

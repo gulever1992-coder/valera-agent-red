@@ -8,11 +8,11 @@
   const load0 = V4.load;
   V4.load = async function () {
     await load0();
-    const f = { hc0: 'hc0.png', hc1: 'hc1.png', hz0: 'hz0.png', hz1: 'hz1.png', hhands: 'hhands.png', hslides: 'hslides.jpg', hmrx: 'hmrx.jpg', hrear: 'hrear.jpg', hguests: 'hguests.png', hzomb: 'hzomb.png', hallscr: 'hallscr.png', hrap: 'hrap.png', hshoot: 'hshoot.png' };
+    const f = { hc0: 'hc0.png', hc1: 'hc1.png', hz0: 'hz0.png', hz1: 'hz1.png', hhands: 'hhands.png', hslides: 'hslides.jpg', hmrx: 'hmrx.jpg', hrear: 'hrear.jpg', hguests: 'hguests.png', hzomb: 'hzomb.png', hallscr: 'hallscr.png', hrap: 'hrap.png', hshoot: 'hshoot.png', hstage: 'hstage.jpg', hpod: 'hpod.png', hlift: 'hlift.jpg' };
     await Promise.all(Object.entries(f).map(async ([k, n]) => { try { V4.img[k] = await G.loadImage('assets/l7v4/' + n); } catch (e) {} }));
   };
   const HD = () => window.V4_HALL || {};
-  const SCR = { wide: [244.5, 148, 151, 93], stage: [176.7, 84.5, 287, 174] };   // экран на сцене (общий план / крупный план)
+  const SCR = { wide: [244.5, 148, 151, 93], stage: window.L7STAGE ? L7STAGE.scr : [176.7, 84.5, 287, 174] };   // экран на сцене (общий план / крупный план)
   const CROP = [303, 205, 674, 379];                                             // крупный план сцены: кусок afhall.jpg (px картинки)
   const LIFT = [58.6, 126.6, 53, 180];                                           // проём лифта на hrear.jpg (лог. px)
   // слои толпы со спины: картинка, масштаб, верх голов, сдвиг, яркость
@@ -44,7 +44,7 @@
     draw(c) {
       if (this.mode === 'off') return;
       const d = HD(), R = d.hrap, im = V4.img.hrap, PX = 84.5 * this.sc, k = PX / 430;
-      if (R && im && this.rope > 0) { const q = R[4], w = q[1] * k, hh = d.hrapH * k, y1 = this.mode === 'rap' ? this.y - PX * 1.1 : this.rope; for (let y = this.top; y < y1; y += hh) { const h = Math.min(hh, y1 - y); c.drawImage(im, q[0], 0, q[1], h / k, this.x - w / 2, y, w, h); } }
+      if (this.rope > 0) Art.rope(c, this.x, this.top - 4, this.x, this.mode === 'rap' ? this.y - PX * 1.04 : this.rope, Math.max(2, 3 * this.sc));   // цельная плетёная верёвка
       if (this.mode === 'rap' && R && im) { const q = R[(this.chief ? 2 : 0) + Math.floor(this.t * 5) % 2]; c.save(); c.beginPath(); c.rect(0, this.top, W, this.floor - 3 - this.top); c.clip(); c.translate(this.x, this.y); c.scale(this.f * k, k); c.drawImage(im, q[0], 0, q[1], d.hrapH, -q[2], -q[4], q[1], d.hrapH); c.restore(); }
       else if (this.mode === 'shoot' && d.hshoot && V4.img.hshoot) { const q = d.hshoot[[0, 1, 2, 0, 3, 0][Math.floor(this.t * 9) % 6]], kk = PX / 300; c.save(); c.translate(this.x, this.y); c.scale(this.f * kk, kk); c.drawImage(V4.img.hshoot, q[0], q[1], q[2], q[3], -q[4], -(q[3] - 2), q[2], q[3]); c.restore(); }
       else this.a.draw(c, 0, 0);
@@ -75,13 +75,12 @@
 
     // ---------- отрисовка ----------
     const drawSlide = (c, r0) => {
-      const q0 = HD().hallscr, stg = st.shot === 'stage', m = q0 && (stg ? [(q0[0] - CROP[0]) * W / CROP[2], (q0[1] - CROP[1]) * H / CROP[3], q0[2] * W / CROP[2], q0[3] * H / CROP[3]] : [q0[0] / 2, q0[1] * H / 714, q0[2] / 2, q0[3] * H / 714]), r = m || r0;
+      const q0 = HD().hallscr, r = st.shot === 'stage' ? r0 : q0 ? [(q0[0] + 3) / 2, (q0[1] + 2) * H / 714, (q0[2] - 6) / 2, (q0[3] - 4) * H / 714] : r0;   // ровный прямоугольник внутри рамы
       const im = Im.hslides; if (!im) return; const one = (i, a) => { if (a <= 0) return; c.globalAlpha = a; c.drawImage(im, (i % 3) * 448, Math.floor(i / 3) * 252, 448, 252, r[0], r[1], r[2], r[3]); };
       c.save(); const fl = 0.93 + 0.07 * Math.sin(st.t * 23) * Math.sin(st.t * 7.3);
       if (st.slk < 1) one(st.slp, fl); one(st.sl, fl * st.slk);
       c.globalAlpha = 0.5 * (1 - st.slk) * (st.slk > 0 ? 1 : 0); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#bfe'; if (st.slk < 1) c.fillRect(r[0], r[1], r[2], r[3]);   // вспышка смены слайда
       c.restore();
-      if (m && Im.hallscr) c.drawImage(Im.hallscr, m[0], m[1], m[2], m[3]);   // трибуны, микрофоны и рама экрана — поверх картинки
     };
     const drawStrip = (c, key, s, top, off, br, amp) => {   // полоса толпы зеркальной плиткой, волна по столбцам; слева от st.zk*W — зомби
       const d = HD(), q = d[key]; if (!Im[key] || !q) return; const w = q[0] * s, hN = q[1] * s, zq = d[ZOF[key]], bottom = top + hN, SL = 16, zx = st.zk * (W + 60) - 30;
@@ -110,25 +109,39 @@
       const rg = c.createRadialGradient(tx, ty, 2, tx, ty, r * 1.5); rg.addColorStop(0, `rgba(255,246,210,${0.4 * a})`); rg.addColorStop(1, 'rgba(255,246,210,0)');
       c.fillStyle = rg; c.translate(tx, ty); c.scale(1, 0.42); c.beginPath(); c.arc(0, 0, r * 1.5, 0, 7); c.fill(); c.restore();
     };
+    // трибуны целиком (hpod.png): персонаж за ними виден только сверху, ноги закрыты
+    const drawPods = c => { const im = Im.hpod, big = st.shot === 'stage', h = big ? 86 : 45; if (!im) return; const w = h * im.width / im.height;
+      for (const x of big ? [213, 431] : [264, 378]) c.drawImage(im, x - w / 2, (big ? 310 : 266) - h, w, h); };
+    // двери лифта (hlift.jpg — тот же портал с закрытыми дверями): створки разъезжаются вдоль наклонной притолоки и порога.
+    // Координаты — в сетке 660x1060 вокруг лифта; она лежит на hrear.jpg с точки (40,140) в масштабе 0.5
+    const drawLift = (c, k) => {
+      const im = Im.hlift; if (!im || k >= 1) return;
+      const K = 645 / 1376, X = v => -2.5 + (40 + v * 0.5) * K, Y = v => (140 + v * 0.5) * K, L = 170, R = 408, M = 289, T = x => 240 + (x - 135) * 0.275, B = x => 1052 - (x - 170) * 0.085, Ts = x => 208 + (x - 132) * 0.275, Bs = x => 1054 - (x - 132) * 0.07, st2 = 2;
+      for (const [a, b, sa, sb, dir] of [[L, M, 132, 310, -1], [M, R, 310, 463, 1]]) for (let x = a; x < b; x += st2) {
+        const x2 = x + dir * k * (M - L + 1); if (x2 < L - 1 || x2 > R - 1) continue;
+        const sx = sa + (x - a) / (b - a) * (sb - sa), sw = st2 * (sb - sa) / (b - a);
+        c.drawImage(im, sx, Ts(sx), sw, Bs(sx) - Ts(sx), X(x2), Y(T(x2)), st2 * 0.5 * K + 0.35, Y(B(x2)) - Y(T(x2)));
+      }
+    };
     const draw = c => {
       const hall = Im.hall;
-      if (st.shot === 'stage') { if (hall) c.drawImage(hall, CROP[0], CROP[1], CROP[2], CROP[3], 0, 0, W, H); drawSlide(c, SCR.stage); }
+      if (st.shot === 'stage') { if (Im.hstage) c.drawImage(Im.hstage, 0, 0, W, H); drawSlide(c, SCR.stage); }
       else if (st.shot === 'rear') {
         if (Im.hrear) c.drawImage(Im.hrear, -2.5, 0, 645, 360);
-        if (st.lift < 1 && Im.liftd4) { const d = Im.liftd4, [x, y, w, h] = LIFT, k = st.lift; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(d, 0, 0, d.width / 2, d.height, x - k * w / 2, y, w / 2, h); c.drawImage(d, d.width / 2, 0, d.width / 2, d.height, x + w / 2 + k * w / 2, y, w / 2, h); c.restore(); }
+        drawLift(c, st.lift);
       }
       else { if (hall) c.drawImage(hall, 0, 0, W, H); drawSlide(c, SCR.wide); }
       if (st.alarm > 0) { c.fillStyle = `rgba(150,0,0,${st.alarm * (0.12 + 0.08 * Math.sin(st.t * 9))})`; c.fillRect(0, 0, W, H); }
     };
     const over = c => {
-      if (st.shot !== 'rear') { const q0 = HD().hallscr; if (q0 && Im.hallscr) { if (st.shot === 'stage') c.drawImage(Im.hallscr, (q0[0] - CROP[0]) * W / CROP[2], (q0[1] - CROP[1]) * H / CROP[3], q0[2] * W / CROP[2], q0[3] * H / CROP[3]); else c.drawImage(Im.hallscr, q0[0] / 2, q0[1] * H / 714, q0[2] / 2, q0[3] * H / 714); } }   // Денисы стоят и ходят ЗА трибунами
+      if (st.shot !== 'rear') drawPods(c);   // Денисы стоят и ходят ЗА трибунами
       if (st.shot !== 'rear') drawCrowd(c, st.shot);
       for (const d of st.darts) { c.save(); c.translate(d.x, d.y); c.rotate(d.a); Spr.draw(c, 'bfx4', 10, 0, 3, 1, { scale: d.s || 0.2 }); c.restore(); }
       if (st.dark > 0) { c.fillStyle = `rgba(0,0,8,${st.dark})`; c.fillRect(0, 0, W, H); }
       if (st.beam && st.spot > 0) { const b = st.beam; beam(c, b.lx, b.ly, b.x, b.y, st.spot * 0.9, b.r); if (st.shot === 'rear' && b.lit) { for (const g of guests) if (Math.abs(g.x - v.x) < 46 && g.z < 5) g.draw(c); v.draw(c, 0, 0); for (const g of guests) if (Math.abs(g.x - v.x) < 46 && g.z >= 5) { c.save(); c.globalAlpha = 0.85; g.draw(c); c.restore(); } } }
       if (st.box > 0 && Im.hmrx) {   // ложа Господина Икс: вставка-кадр
-        const q = HD().hmrx, k = st.box, w = 440 * (0.9 + 0.1 * k) * (1 + st.boxT * 0.008), h = w * q[1] / q[0], x = (W - w) / 2, y = 96 + (1 - k) * 20, KF = [[0, 0], [0.9, 1], [1.5, 2], [2.4, 3], [3.5, 2]]; let ki = 0; while (ki < KF.length - 1 && st.boxT >= KF[ki + 1][0]) ki++; const fr = KF[ki][1], fp = ki ? KF[ki - 1][1] : fr, fk = Math.min(1, (st.boxT - KF[ki][0]) / 0.35);
-        c.save(); c.globalAlpha = k; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, 0, W, H); c.fillStyle = '#07070a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#6a5222'; c.fillRect(x - 3, y - 3, w + 6, h + 6);
+        const q = HD().hmrx, k = st.box, w = 196 * (0.9 + 0.1 * k), h = w * q[1] / q[0], x = W - 26 - w, y = 124 + (1 - k) * 14, KF = [[0, 0], [0.9, 1], [1.5, 2], [2.4, 3], [3.5, 2]]; let ki = 0; while (ki < KF.length - 1 && st.boxT >= KF[ki + 1][0]) ki++; const fr = KF[ki][1], fp = ki ? KF[ki - 1][1] : fr, fk = Math.min(1, (st.boxT - KF[ki][0]) / 0.35);
+        c.save(); c.globalAlpha = k; c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(0, 0, W, H); c.fillStyle = '#07070a'; c.fillRect(x - 5, y - 5, w + 10, h + 10); c.fillStyle = '#6a5222'; c.fillRect(x - 3, y - 3, w + 6, h + 6);
         c.drawImage(Im.hmrx, fp * q[0], 0, q[0], q[1], x, y, w, h); c.globalAlpha = k * fk; c.drawImage(Im.hmrx, fr * q[0], 0, q[0], q[1], x, y, w, h); c.restore();
       }
     };
