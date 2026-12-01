@@ -133,13 +133,29 @@ G.Actor = class {
 };
 
 // титры «ДЕНЬ ПЕРВЫЙ» и т.п.
+// единая тёмная полоса под заставками (УРОВЕНЬ N, БОЙ!, БОСС) — одинаковая во всех уровнях
+G.TITLE_BAND = 'rgba(0,0,0,0.72)';
+G.titleBand = function (c, y, h) { c.fillStyle = G.TITLE_BAND; c.fillRect(0, y, W, h); };
+// карточка «УРОВЕНЬ N / НАЗВАНИЕ / место» (и «БОСС / ИМЯ / прозвище»)
+G.levelCard = function (c, k, a, b, sub, o = {}) {
+  if (k <= 0) return;
+  c.save(); c.globalAlpha = Math.min(1, k);
+  G.titleBand(c, 130, 70);
+  G.text(a, W / 2, 140, { align: 'center', color: o.ac || '#ffd84a' });
+  G.text(b, W / 2, 158, { align: 'center', size: 16, outline: true, color: o.bc });
+  if (sub) G.text(sub, W / 2, 182, { align: 'center', color: '#c8d0d8' });
+  c.restore();
+};
 G.bigTitle = function (c, text, k, o = {}) {
   if (k <= 0) return;
   const size = o.size || 32;
   const sc = k < 0.15 ? 1 + (0.15 - k) * 8 : 1;
   c.save();
   c.globalAlpha = Math.min(1, k * 6) * (o.alpha == null ? 1 : o.alpha);
-  c.translate(W / 2, o.y || H / 2);
+  const ty = o.y || H / 2;
+  if (!o.noBand) G.titleBand(c, ty - size / 2 - 12, size + 24 + (o.sub ? 18 : 0));
+  if (o.sub) G.text(o.sub, W / 2, ty + size / 2 + 6, { align: 'center', color: '#c8d0d8' });
+  c.translate(W / 2, ty);
   c.scale(sc, sc);
   G.text(text, 0, -size / 2, { size, align: 'center', color: o.color || '#f4f0e4', outline: true, shadowColor: '#000' });
   c.restore();

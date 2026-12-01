@@ -169,7 +169,7 @@ L5.sceneEnd = level => function* () {
       // арки замерены по листу (dx от центра кадра, dy оси от низа кузова): цел −100/+94, разбит −101/+91; колёса 0.82, верх колеса = верх арки
       const [, bhF] = Spr.size('l5msd', mFr), B = GY + 10, rot = mx / 14.5 + (mFr ? t * 3 : 0), ax = mFr ? [[-101, -13], [91, -12]] : [[-100, -10], [94, -9]];
       Spr.drawC(c, 'l5msd', mFr, mx, B - (bhF || 196) / 2, 0, 1);
-      for (const [dx, dy] of ax) Spr.drawC(c, 'l5msd', 2, mx + dx, B + dy, rot, 0.82); // колёса поверх кузова, в арках
+      for (const [dx, dy] of ax) Spr.drawC(c, 'l5msd', 2, mx + dx / 2, B + dy / 2, rot, 0.82); // замеры в пикселях листа, drawC рисует в половину
     }
     vov.draw(c); val.draw(c);
     FX.draw(c);

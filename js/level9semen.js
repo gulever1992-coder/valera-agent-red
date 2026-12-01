@@ -130,7 +130,7 @@
           else if (m === 'punch') { this.vx = 0; this.fan = 'punch'; if (T > 0.15 && !this.fmN) { this.fmN = 1; Sound.play('punch'); if (near) P.hurt(9, this.x); }
             if (T > 0.35) { this.fan = 'kick'; if (this.fmN === 1) { this.fmN = 2; Sound.play('punch'); if (adx < 54) { P.hurt(12, this.x); G.shake(3, 0.2); } } } if (T > 0.7) go('walk'); }
           else if (m === 'aim') { this.vx = 0; face(); this.fan = 'aim'; if (T > 0.4 - ph * 0.04) go('shoot', 'shoot'); }
-          else if (m === 'shoot') { this.vx = 0; this.fan = 'shoot'; if (!this.fmN) { this.fmN = 1; this.shots = (this.shots || 0) + 1; M.eb(this.x + this.dir * 26, this.y - 50, this.dir * 380, 0, { kind: 'bolt', dmg: 9 }); Sound.play('shot', 0.6); }
+          else if (m === 'shoot') { this.vx = 0; this.fan = 'shoot'; if (!this.fmN) { this.fmN = 1; this.shots = (this.shots || 0) + 1; M.eb(this.x + this.dir * 31, this.y - 64, this.dir * 380, 0, { kind: 'bolt', dmg: 9 }); Sound.play('shot', 0.6); }
             if (T > 0.3) { if (this.shots < 3) go('aim', 'aim'); else { this.shots = 0; go('reload', 'shout'); lv.say('СЕМЁН-КЕША: ПАТРОНЫ! ГДЕ ПАТРОНЫ?!', 1.3); } } }
           else if (m === 'reload') { this.vx = 0; this.fan = 'shout'; if (T > 1.4 - ph * 0.15) go('walk'); }
           else if (m === 'sniff') { this.vx = 0; this.fan = 'sniff'; if (T > 1.6) { this.hp = Math.min(this.maxHp, this.hp + 3); Sound.play('pickup', 0.5); lv.say('У-У-УХ! БОДРИТ!', 1.2); this.formT += 1.5; go('walk'); } } }
@@ -163,7 +163,7 @@
           else if (m === 'rush') { this.fan = 'run'; if (!this.fmN) { this.fmN = 1; this.chg = dx < 0 ? -1 : 1; lv.say('ВЗЯТЬ ЕГО!', 1); } this.dir = this.chg; this.vx = this.chg * (330 + ph * 30); if (near && (this.rushHit || 0) <= 0) { P.hurt(14, this.x); this.rushHit = 0.6; G.shake(4, 0.2); Sound.play('punch'); } this.rushHit = (this.rushHit || 0) - dt; if (T > 0.9 || this.x <= 30 || this.x >= BR1 - 16) go('walk'); }
           else if (m === 'roll') { this.fan = 'roll'; this.vx = -this.dir * 300; if (T > 0.55) go('walk'); }
           else if (m === 'aim') { this.vx = 0; face(); this.fan = 'aim'; if (T > 0.35) go('burst', 'shoot'); }
-          else if (m === 'burst') { this.vx = 0; this.fan = 'shoot'; const n = 3 + ph; if (this.fmN < n && T > this.fmN * 0.13) { this.fmN++; M.eb(this.x + this.dir * 30, this.y - 54, this.dir * 420, rnd(-20, 20), { kind: 'bolt', dmg: 7 }); Sound.play('shot', 0.5); } if (T > n * 0.13 + 0.3) go('walk'); }
+          else if (m === 'burst') { this.vx = 0; this.fan = 'shoot'; const n = 3 + ph; if (this.fmN < n && T > this.fmN * 0.13) { this.fmN++; M.eb(this.x + this.dir * 43, this.y - 56, this.dir * 420, rnd(-20, 20), { kind: 'bolt', dmg: 7 }); Sound.play('shot', 0.5); } if (T > n * 0.13 + 0.3) go('walk'); }
           else if (m === 'nade') { this.vx = 0; face(); this.fan = 'grenade'; if (T > 0.3 && !this.fmN) { this.fmN = 1; M.eb(this.x + this.dir * 16, this.y - 70, dx * 0.85, -330, { kind: 'rocket', dmg: 12, grav: 0.6 }); Sound.play('throw', 0.6); } if (T > 0.7) go('walk'); }
           else if (m === 'slam') { this.fan = this.fjy > 0 ? 'jump' : 'land'; if (this.fjy <= 0 && T > 0.15) { this.vx = 0; G.shake(6, 0.35); Sound.play('boom', 0.8); for (const d of [-1, 1]) M.quakes.push({ x0: this.x, dir: d, sp: 300, t: 0, next: 0, pops: [], n: 4, dust: 1 }); go('walk'); } } }
         if (this.fm !== 'roll') this.roll = 0;

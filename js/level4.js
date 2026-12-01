@@ -503,7 +503,8 @@ L4.Stage = class {
     const W0 = kind === 'club' ? L4.CLUB_W : kind === 'inner' ? L4.INNER_W : 640; // tower/room/wc/boss — один экран
     const wd = this.world = new Game.World(W0, H);
     this.W = W0;
-    wd.stats = level.stats; wd.score = level.score; wd.addScore = n => { wd.score += n; level.score = wd.score; };
+    wd.stats = level.stats; level.cpScore = level.score; level.cpSecrets = level.stats.secrets; level.cpBadges = new Set(Object.values(level.rooms || {}).filter(r => r && r.badgePk && r.badgePk.dead)); wd.score = level.score;   // начало этапа = контрольная точка для очков
+    wd.addScore = n => { wd.score += n; level.score = wd.score; };
     wd.globs = []; wd.clouds = []; wd.pickups = []; wd.enemies = [];
     wd.playerAttack = (hb, dmg, atk, pl) => this.playerAttack(hb, dmg, atk, pl);
     this.patrons = []; this.npcs = []; this.doors = []; this.props = []; this.walls = []; this.lights = []; this.dancers = [];
@@ -689,15 +690,12 @@ L4.Stage = class {
       Art.R(c, 162, H - 24, Math.round(316 * b.hp / b.maxHp), 12, b.st === 'taunt' ? '#ffd84a' : b.hp < b.maxHp * 0.4 ? '#ff3020' : '#d83040');
       G.text('БАЙКЕР — КОРОЛЬ ДИСКОТЕКИ', W / 2, H - 40, { align: 'center', color: '#ffb080', outline: true });
     }
-    if (this.vova) { // здоровье Вовы — под шкалой Валеры, в том же стиле, с аватаром
-      const R = Art.R, v = this.vova, k = Math.max(0, v.hp / v.maxHp), pv = G.portraits && G.portraits.vova;
-      R(c, 5, 43, 34, 34, '#0a0a0c'); R(c, 6, 44, 32, 32, '#3a78c8'); R(c, 7, 45, 30, 30, '#1a2a3a');
-      if (pv) { c.save(); c.beginPath(); c.rect(7, 45, 30, 30); c.clip(); c.drawImage(pv, 4, 43, 36, 36); c.restore(); }
-      if (k < 0.3 && (G.t * 4 | 0) % 2) R(c, 7, 45, 30, 30, 'rgba(220,40,40,0.35)');
-      R(c, 42, 46, 124, 12, '#111'); R(c, 44, 48, 120, 8, '#3a1010');
-      R(c, 44, 48, Math.round(120 * k), 8, k > 0.5 ? '#48c048' : k > 0.25 ? '#e0b020' : '#e03030'); R(c, 44, 48, Math.round(120 * k), 2, 'rgba(255,255,255,0.35)');
-      for (let i = 1; i < 10; i++) R(c, 44 + i * 12, 48, 1, 8, 'rgba(0,0,0,0.4)');
-      G.text('ВОВА', 42, 61, { size: 8, color: '#8cd0ff' });
+    if (this.vova) { // здоровье Вовы — шкала внизу экрана с подписью, без аватара
+      const R = Art.R, v = this.vova, k = Math.max(0, v.hp / v.maxHp);
+      R(c, 160, H - 26, 320, 16, '#111'); R(c, 162, H - 24, 316, 12, '#3a1010');
+      R(c, 162, H - 24, Math.round(316 * k), 12, k > 0.5 ? '#48c048' : k > 0.25 ? '#e0b020' : '#e03030'); R(c, 162, H - 24, Math.round(316 * k), 3, 'rgba(255,255,255,0.3)');
+      if (k < 0.3 && (G.t * 4 | 0) % 2) R(c, 162, H - 24, 316, 12, 'rgba(220,40,40,0.25)');
+      G.text('ЗДОРОВЬЕ ВОВЫ', W / 2, H - 40, { align: 'center', color: '#8cd0ff', outline: true });
     }
     const zs = L4.ZONES[this.kind];
     if (zs && this.zoneT > 0 && this.zoneIdx >= 0) G.bigTitle(c, zs[this.zoneIdx].name, Math.min(1, this.zoneT), { size: 24, y: 110, color: '#ff8ad8' });
@@ -1344,7 +1342,7 @@ L4.Level = class {
     this.stageArgs = [kind, o];
     this.stage = new L4.Stage(this, kind, o); this.mode = 'stage'; FX.list = []; G.bubbles = [];
   }
-  restartStage() { const [k, o] = this.stageArgs; if (this.carry) this.carry.hp = 100; if (this.stage && (this.stage.vova || (this.stage.o && this.stage.o.escort))) { this.startEscort(this.escortPart); return; } const r = this.stage.roomData; if (k === 'boss') { this.startBoss(); return; } this.stage = null; this.setStage(k, Object.assign({}, o)); if (r && k === 'room') { this.stage.roomData = r; this.stage.onUpdate = dt => this.roomTick(dt); } }
+  restartStage() { if (this.cpScore != null) this.score = this.cpScore; if (this.cpSecrets != null) { this.stats.secrets = this.cpSecrets; Object.values(this.rooms || {}).forEach(r => { if (r && r.badgePk && r.badgePk.dead && !this.cpBadges.has(r)) r.badgePk = null; }); } const [k, o] = this.stageArgs; if (this.carry) this.carry.hp = 100; if (this.stage && (this.stage.vova || (this.stage.o && this.stage.o.escort))) { this.startEscort(this.escortPart); return; } const r = this.stage.roomData; if (k === 'boss') { this.startBoss(); return; } this.stage = null; this.setStage(k, Object.assign({}, o)); if (r && k === 'room') { this.stage.roomData = r; this.stage.onUpdate = dt => this.roomTick(dt); } }
   enterTower() {
     if (!this.stairsOpen) { const b = this.stage.npcs.find(n => n.idle === 'lean'); if (b) { b.pose = 'shove'; b.poseT = 0.6; G.say(b, 'Только для гостей отеля. Номер снимал? Нет? Гуляй.', 2.2); } return; }
     this.setStage('tower', { x: L4.stairX(0), y: L4.HOTEL_G, floor: 0, facing: -1 }); if (!this.hasPassword) this.stage.say('Три этажа, девять номеров. Где-то тут записан пароль. Лестница справа: {up} — выше, {down} — ниже.', 6);

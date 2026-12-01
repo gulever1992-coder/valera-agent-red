@@ -190,7 +190,7 @@ L5.LAND = [
   { axis: 'h', c: 325, t: 500, side: 1, r: 'r12', name: 'ТЕАТР', fw: 300, dp: 130, H: 66, e: 'e14', tint: '#b09080' },
   // Аллея Молодёжи (на юг, x=430) и кинотеатр «Выборгск»
   { axis: 'v', c: 430, t: 395, side: 1, r: 'r1', name: 'КИНО «ВЫБОРГСК»', fw: 250, dp: 120, H: 92, e: 'e1', tint: '#e6e6e0', x: { sign: 'ВЫБОРГСК', signColor: '#d02818', signRot: true }, feats: ['mast'] },
-  { axis: 'v', c: 430, t: 480, side: -1, r: 'r4', name: 'МАКСИ', fw: 300, dp: 150, H: 42, e: 'e4', tint: '#e05030', x: { sign: 'МАКСИ', signColor: '#ffe030', signRot: true } },
+  { axis: 'v', c: 430, t: 480, side: -1, r: 'r4', name: 'ПУКСИ', fw: 300, dp: 150, H: 42, e: 'e4', tint: '#e05030', x: { sign: 'ПУКСИ', signColor: '#ffe030', signRot: true } },
   { axis: 'v', c: 430, t: 580, side: 1, r: 'r13', name: 'ПАНЕЛЬНАЯ 9-ЭТАЖКА', fw: 210, dp: 100, H: 150, e: 'e15', tint: '#e8c8c8', feats: ['machine', 'antenna'] },
   // Ломоносова (на запад, y=640): ЦУМ
   { axis: 'h', c: 640, t: 310, side: -1, r: 'r0', name: 'ЦУМ', fw: 340, dp: 130, H: 120, e: 'e0', tint: '#cfd2d6', x: { sign: 'ЦУМ' }, extra: [{ dx: 40, dy: 82, w: 110, d: 56, H: 26, tex: 't19', tint: '#7a6048', glass: true }] },
@@ -337,6 +337,29 @@ L5.buildWorld = function () {
     const x = gx + R() * 120, y = gy + R() * 120, pk = inPark(x, y);
     if (R() > (pk ? 0.85 : 0.22) || !free(x, y, pk ? 26 : 48)) continue;
     addTree(x, y, R() < 0.12 ? 'spruce' : R() < 0.3 ? 'birch' : 'oak');
+  }
+  // --- лесополоса-забор: на расстоянии FD от маршрута, чтобы не уезжали далеко (граница объединения «капсул» вокруг отрезков)
+  {
+    const FD = L5.FENCE = 900;
+    const dSeg = (x, y) => { let m = 1e9; for (const g of L5.segs) { const t = U.clamp((x - g.ax) * g.dx + (y - g.ay) * g.dy, 0, g.len); m = Math.min(m, Math.hypot(x - g.ax - g.dx * t, y - g.ay - g.dy * t)); } return m; };
+    const put = (x, y, row) => {
+      const d = dSeg(x, y); if (d < FD + row * 46 - 3) return;
+      if (inLake(x, y, -30)) return;                       // в воде — там и так берег-стена
+      if (row === 0) addCirc(x, y, 26, { wall: true });   // сплошная граница, даже где дерево не встало (рельсы, угол дома)
+      if (inLake(x, y, 30) || L5.railHit(Wd, { x: x - 20, y: y - 20, w: 40, h: 40 }, 10) || solidHit({ x: x - 12, y: y - 12, w: 24, h: 24 }, 2)) return;
+      addTree(x + rr(-6, 6), y + rr(-6, 6), R() < 0.45 ? 'spruce' : R() < 0.4 ? 'birch' : 'oak');
+    };
+    for (const g of L5.segs) for (let row = 0; row < 3; row++) {
+      const r = FD + row * 46, st = 40;
+      for (let t = 0; t <= g.len; t += st) for (const sd of [-1, 1]) {
+        const o = row === 1 ? st / 2 : 0;
+        put(g.ax + g.dx * (t + o) - g.dy * sd * r, g.ay + g.dy * (t + o) + g.dx * sd * r, row);
+      }
+      for (const [px, py] of [[g.ax, g.ay], [g.bx, g.by]]) {   // скругления на углах и торцах
+        const n = Math.ceil(Math.PI * 2 * r / st);
+        for (let i = 0; i < n; i++) { const a = (i + (row === 1 ? 0.5 : 0)) / n * Math.PI * 2; put(px + Math.cos(a) * r, py + Math.sin(a) * r, row); }
+      }
+    }
   }
   for (const g of L5.segs) {
     for (let t = 80; t < g.len - 60; t += rr(100, 170)) for (const sd of [-1, 1]) {

@@ -318,6 +318,10 @@ G.Extras = Extras;
   const B = { sel: 0, top: 0, anim: 0, at: 0, autoT: 0 };
   const ROWS = 22, LV_COLOR = ['', '#8cd0ff', '#ffd84a', '#c8a0ff', '#ff7ab0', '#ffb070', '#8cf08c', '#a0c0ff', '#ff8a6a', '#7fe0c0', '#ff5a5a'];
   Extras.openBestiary = function () { B.anim = 0; B.at = 0; B.autoT = 0; };
+  // касание: строка списка и прокрутка пальцем
+  const goRow = i => { const j = U.clamp(i, 0, BEST.length - 1); if (j !== B.sel) { B.sel = j; B.anim = 0; B.at = 0; B.autoT = 0; Sound.play('select'); } };
+  Extras.pickRow = r => goRow(B.top + r);
+  Extras.moveRow = d => goRow(B.sel + d);
   Extras.updateBestiary = function (dt, I, back) {
     const n = BEST.length, e = BEST[B.sel];
     B.at += dt; B.autoT += dt;

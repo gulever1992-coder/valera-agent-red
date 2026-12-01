@@ -122,7 +122,7 @@
       M.picks = M.picks.filter(k => k.x > x0 + 40 && !(k.kind === 'badge' && (lv.badgeGot || {})[k.bi])); M.picks.forEach(k => k.t = k.t || 0);     // без начального t координата анимации — NaN, предмет не рисуется
       M.covers.forEach(c => c.hp = 6); M.props.forEach(p => p.hp = 2);
       M.lastZone = null; M.tvIdx = 0; M.ar = ck > arCk ? { w: WAVES.length, t: 0, gate: 0, done: 1 } : null; if (ck < arCk) AR_SAVE = 0;
-      if (!ck) lv.say('ПРИЦЕЛ {up}/{down}+СТРЕЛКИ   КУВЫРОК [Q]   ГРАНАТА {throw}', 4);
+      if (!ck && typeof Pager !== 'undefined') Pager.tip(Game.fmtHint('Прицел — {up}/{down} со стрелками. Кувырок — [Q]. Граната — {throw}.'));   // в пейджер
     };
     M.zoneAt = x => ZONES.find(z => x >= z[0] && x < z[1]) || ZONES[ZONES.length - 1];
     M.beltAt = (x, y) => { if (Math.abs(y - 330) >= 2) return 0; for (const b of BELTS) if (x > b.x0 && x < b.x1) return b.v; return 0; };
@@ -231,14 +231,14 @@
     const layer = (c, n, h, kx, off, bottom, noFill) => {     // тайл-полоса высотой h, низом на bottom; ниже низа — тёмное основание слоя
       const im = L9.img[n], d = PX()[n]; if (!im || !d) return;
       const w = d[0] * h / d[1], top = Math.round(bottom - h);
-      for (let x = -((off * kx % w) + w) % w; x < 640; x += w) c.drawImage(im, Math.floor(x), top, Math.ceil(w) + 1, h);
-      if (bottom < 360 && !noFill) { c.fillStyle = d[2] || '#04080b'; c.fillRect(0, Math.round(bottom) - 1, 640, 362 - bottom); }
+      for (let x = -((off * kx % w) + w) % w; x < G.VW; x += w) c.drawImage(im, Math.floor(x), top, Math.ceil(w) + 1, h);
+      if (bottom < 360 && !noFill) { c.fillStyle = d[2] || '#04080b'; c.fillRect(0, Math.round(bottom) - 1, G.VW, 362 - bottom); }
     };
     // портал входа в наклонный тоннель: граница фона цеха и тоннеля стоит в мире здесь, её закрывают арка и колонна
     M.exitX = () => (M.movers && M.movers.big ? M.movers.big.x + M.movers.big.dx : 15440) + 330;     // выход из тоннеля внизу спуска
     M.portalX = () => (M.movers && M.movers.big ? M.movers.big.x : 12440) - 40;
     M.drawJamb = (c, P, x, fy, flip) => {     // стена переднего плана (торец переборки в перспективе): поверх Валеры, низ со скосом уходит под пол, середина тянется выше края экрана
-      const im = L9.img.fgj9; if (!im || Math.abs(x - P.cam.x - 320) > 420) return; const F = L9D.fgj9.f, Mf = F[0], Bf = F[1], s = 0.4, W = Mf[2] * s, mh = Mf[3] * s, bh = Bf[3] * s, yb = fy + 46 - bh;
+      const im = L9.img.fgj9; if (!im || Math.abs(x - P.cam.x - G.VW / 2) > 500) return; const F = L9D.fgj9.f, Mf = F[0], Bf = F[1], s = 0.4, W = Mf[2] * s, mh = Mf[3] * s, bh = Bf[3] * s, yb = fy + 46 - bh;
       c.save(); c.translate(x, 0); if (flip) c.scale(-1, 1); c.imageSmoothingEnabled = true;
       c.drawImage(im, Bf[0], Bf[1], Bf[2], Bf[3], -W / 2, yb, W, bh);
       for (let y = yb - mh + 1; y > P.cam.y - mh - 20; y -= mh - 1) c.drawImage(im, Mf[0], Mf[1], Mf[2], Mf[3], -W / 2, y, W, mh);
@@ -248,21 +248,21 @@
       if (!M.useJamb) return;     // стена-переборка отвергнута владельцем; на стыки — рама проёма (M.drawDoorway)
     };
     M.drawDoorway = (c, P, x, fy, k = 1, ax = 0.72) => {     // рама проёма в перспективе (по макету B): стоит на полу за Валерой; x — точка рамы с долей ax ширины (0.72 — толстая правая стойка, под ней стык фонов)
-      const im = L9.img.door9; if (!im || Math.abs(x - P.cam.x - 320) > 520) return; const f = L9D.door9.f[0], w = f[2] * 0.5 * k, h = f[3] * 0.5 * k;
+      const im = L9.img.door9; if (!im || Math.abs(x - P.cam.x - G.VW / 2) > 600) return; const f = L9D.door9.f[0], w = f[2] * 0.5 * k, h = f[3] * 0.5 * k;
       c.imageSmoothingEnabled = true; c.drawImage(im, f[0], f[1], f[2], f[3], x - w * ax, fy - h, w, h); c.imageSmoothingEnabled = false;
     };
     M.drawWall = (c, P, x, fy) => {     // стена на стыке: низ с полосой стоит на полу, середина повторяется до верха экрана
-      const im = L9.img.wall9; if (!im || Math.abs(x - P.cam.x - 320) > 420) return; const F = L9D.wall9.f, Mf = F[0], Bf = F[1], s = 0.3, W = Mf[2] * s, mh = Mf[3] * s, bh = Bf[3] * s, yb = fy - bh;
+      const im = L9.img.wall9; if (!im || Math.abs(x - P.cam.x - G.VW / 2) > 500) return; const F = L9D.wall9.f, Mf = F[0], Bf = F[1], s = 0.3, W = Mf[2] * s, mh = Mf[3] * s, bh = Bf[3] * s, yb = fy - bh;
       c.imageSmoothingEnabled = true; c.drawImage(im, Bf[0], Bf[1], Bf[2], Bf[3], x - W / 2, yb, W, bh);
       for (let y = yb - mh + 1; y > P.cam.y - mh - 20; y -= mh - 1) c.drawImage(im, Mf[0], Mf[1], Mf[2], Mf[3], x - W / 2, y, W, mh);
       c.imageSmoothingEnabled = false;
     };
     M.drawPipes = (c, P, x, fy) => {     // связка вертикальных труб с жижей (Flow): низ — ровно по поверхности пола, вверх до края экрана, кадр повторяется
-      const im = L9.img.pipes9; if (!im || Math.abs(x - P.cam.x - 320) > 420) return; const f = L9D.pipes9.f[0], k = 130 / 384, W = f[2] * k, h = f[3] * k;     // три трубы; масштаб прежний (лист был 384 px шириной)
+      const im = L9.img.pipes9; if (!im || Math.abs(x - P.cam.x - G.VW / 2) > 500) return; const f = L9D.pipes9.f[0], k = 130 / 384, W = f[2] * k, h = f[3] * k;     // три трубы; масштаб прежний (лист был 384 px шириной)
       c.imageSmoothingEnabled = true; for (let y = fy - 2 - h; y + h > P.cam.y - 20; y -= h - 1) c.drawImage(im, f[0], f[1], f[2], f[3], x - 65, y, W, h); c.imageSmoothingEnabled = false;
     };
     M.drawShaftW = (c, P, x, fy) => {     // стена шахты (картинка владельца): цепь, двутавр, трубы; низ — на полу, вверх до края экрана
-      const im = L9.img.shaftW9; if (!im) return M.drawPipes(c, P, x, fy); if (Math.abs(x - P.cam.x - 320) > 460) return; const W = 120, h = im.height * W / im.width;
+      const im = L9.img.shaftW9; if (!im) return M.drawPipes(c, P, x, fy); if (Math.abs(x - P.cam.x - G.VW / 2) > 540) return; const W = 120, h = im.height * W / im.width;
       c.imageSmoothingEnabled = true; for (let y = fy - 2 - h; y + h > P.cam.y - 20; y -= h - 1) c.drawImage(im, x - 65, y, W, h); c.imageSmoothingEnabled = false;
     };
     M.drawPortal = (c, P) => {
@@ -270,55 +270,55 @@
     };
     // наклонный спуск: тоннель повёрнут вдоль рельса (уклон 0.3). Кадр тоннеля: x — вдоль рельса, y — поперёк; fy — где в этом кадре проходит рельс
     M.tunFrame = (c, cx, cy, fn) => {
-      const b = M.movers && M.movers.big; if (!b) return; const th = Math.atan(0.3), ux = Math.cos(th), uy = Math.sin(th), mx = cx + 320, my = cy + 180;
+      const b = M.movers && M.movers.big; if (!b) return; const th = Math.atan(0.3), ux = Math.cos(th), uy = Math.sin(th), mx = cx + G.VW / 2, my = cy + 180;
       const along = mx * ux + my * uy, n = -mx * uy + my * ux, nR = -(b.x + 108) * uy + (b.y0 + 90) * ux;
-      c.save(); c.translate(320, 180); c.rotate(th); fn(nR - n, along); c.restore();
+      c.save(); c.translate(G.VW / 2, 180); c.rotate(th); fn(nR - n, along); c.restore();
     };
     M.drawOver = (c, cx, cy) => {     // передний план спуска: тёмные рёбра крепи поперёк тоннеля, быстрее игрового плана (объём)
-      const mid = cx + 320, r = (v, a0, a1) => clamp((v - a0) / (a1 - a0), 0, 1), bI = clamp((cx + 640 - M.portalX()) / 640, 0, 1), bO = clamp((cx + 640 - M.exitX() + SW_DX) / 640, 0, 1); if (bI <= bO) return;
-      const fc = M.fgCv || (M.fgCv = document.createElement('canvas')); fc.width = 640; fc.height = 360; const g = fc.getContext('2d');     // рёбра рисуем отдельно и затемняем до силуэта
+      const mid = cx + G.VW / 2, r = (v, a0, a1) => clamp((v - a0) / (a1 - a0), 0, 1), bI = clamp((cx + G.VW - M.portalX()) / G.VW, 0, 1), bO = clamp((cx + G.VW - M.exitX() + SW_DX) / G.VW, 0, 1); if (bI <= bO) return;
+      const fc = M.fgCv || (M.fgCv = document.createElement('canvas')); fc.width = G.VW; fc.height = 360; const g = fc.getContext('2d');     // рёбра рисуем отдельно и затемняем до силуэта
       M.tunFrame(g, cx, cy, (fy, along) => { const step = 1100, off = along * 1.4; const [, ph] = L9.size('arch9', 'pillar'), hh = ph * 1.5 - 2; for (let i = Math.floor((off - 900) / step); i * step < off + 900; i++) for (let j = 0; j < 4; j++) S(g, 'arch9', 'pillar', i * step - off, fy + 230 - j * hh, 1.5); });     // ствол повторяется вверх — колонна уходит за край экрана
-      g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(3,7,10,0.72)'; g.fillRect(0, 0, 640, 360);
-      c.save(); c.beginPath(); c.rect(640 * (1 - bI), 0, 640 * (bI - bO), 360); c.clip(); c.globalAlpha = 0.82; c.drawImage(fc, 0, 0); c.restore();     // чуть просвечивают — Валеру за ребром видно
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(3,7,10,0.72)'; g.fillRect(0, 0, G.VW, 360);
+      c.save(); c.beginPath(); c.rect(G.VW * (1 - bI), 0, G.VW * (bI - bO), 360); c.clip(); c.globalAlpha = 0.82; c.drawImage(fc, 0, 0); c.restore();     // чуть просвечивают — Валеру за ребром видно
     };
     M.drawBack = (c, cx, cy) => {
       const fy = (cx > 12300 ? 330 + clamp((cy - 100) / 900, 0, 1) * 900 : 330) - cy;     // экранная высота пола (в грузовой шахте и реакторной пол уходит на 1200 вниз)
-      { const im = L9.img.px1, d = PX().px1; if (im && d) { const h = 400, w = d[0] * h / d[1], y = clamp(-20 - cy * 0.06, 360 - h, 0); for (let x = -((cx * 0.12 % w) + w) % w; x < 640; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); } }
-      c.fillStyle = 'rgba(2,6,10,0.15)'; c.fillRect(0, 0, 640, 360);
+      { const im = L9.img.px1, d = PX().px1; if (im && d) { const h = 400, w = d[0] * h / d[1], y = clamp(-20 - cy * 0.06, 360 - h, 0); for (let x = -((cx * 0.12 % w) + w) % w; x < G.VW; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); } }
+      c.fillStyle = 'rgba(2,6,10,0.15)'; c.fillRect(0, 0, G.VW, 360);
       layer(c, 'px2', 250, 0.32, cx, 268 + (fy - 260) * 0.3);
-      c.fillStyle = 'rgba(2,6,10,0.22)'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = 'rgba(2,6,10,0.22)'; c.fillRect(0, 0, G.VW, 360);
       // фоны зон: шахта с ярусами у подъёмника, наклонный тоннель, зал реактора — плавно сменяют общий план; по вертикали свой параллакс
-      const ramp = (v, a0, a1) => clamp((v - a0) / (a1 - a0), 0, 1), mid = cx + 320;
-      const bI = clamp((cx + 640 - M.portalX()) / 640, 0, 1), bO = clamp((cx + 640 - M.exitX() + SW_DX) / 640, 0, 1), cI = bO;
+      const ramp = (v, a0, a1) => clamp((v - a0) / (a1 - a0), 0, 1), mid = cx + G.VW / 2;
+      const bI = clamp((cx + G.VW - M.portalX()) / G.VW, 0, 1), bO = clamp((cx + G.VW - M.exitX() + SW_DX) / G.VW, 0, 1), cI = bO;
       const wA = 0, wB = bI * (1 - bO), wC = cI;
       // фон зоны не просвечивает сквозь соседний, а сменяет его «шторкой»: видимая полоса экрана от 640*(1-вход) до 640*(1-выход), край мягкий (40 px)
       // наклонный спуск — тоннель как в погоне: дальняя стена и свод с трубами отдельными слоями (свой параллакс по x и y — объём)
       const tl = (n, kx, y, h) => { const im = L9.img[n]; if (!im) return; const w = im.width / im.height * h; for (let x = -((cx * kx % w) + w) % w - w; x < 700; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); };
-      const tunBg = () => { c.fillStyle = '#04070a'; c.fillRect(0, 0, 640, 360); M.tunFrame(c, cx, cy, (fy, along) => {
+      const tunBg = () => { c.fillStyle = '#04070a'; c.fillRect(0, 0, G.VW, 360); M.tunFrame(c, cx, cy, (fy, along) => {
           tl2('tunWall', along * 0.3, fy - 660, 400); tl2('tunWall', along * 0.3, fy - 260, 400); c.fillStyle = 'rgba(2,6,10,0.25)'; c.fillRect(-800, -800, 1600, 1600); tl2('tunCeil', along * 0.5, fy - 460, 190); }); };
       const tl2 = (n, off, y, h) => { const im = L9.img[n]; if (!im) return; const w = im.width / im.height * h; for (let x = -((off % w) + w) % w - 2 * w; x < 760; x += w) c.drawImage(im, Math.floor(x) - 380, Math.round(y), Math.ceil(w) + 1, h); };
       // реакторная — слоями, как в погоне: дальний зал bgC почти неподвижен, ряд колб (средний) и балки под сводом (ближний) едут быстрее
       const reactBg = () => {     // реакторная — слоями, как общий план цеха: дальний зал (rx1), средний ряд башен и сосудов (rx2), ближние машины (rx3)
-        const cy2 = cy - (DY - 330), f2 = DY - cy; c.fillStyle = '#04070a'; c.fillRect(0, 0, 640, 360);
-        { const im = L9.img.rx1, d = PX().rx1; if (im && d) { const h = 400, w = d[0] * h / d[1], y = clamp(-20 - cy2 * 0.06, 360 - h, 0); for (let x = -((cx * 0.12 % w) + w) % w; x < 640; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); } }
-        c.fillStyle = 'rgba(2,6,10,0.15)'; c.fillRect(0, 0, 640, 360); layer(c, 'rx2', 250, 0.32, cx, 268 + (f2 - 260) * 0.3);
-        c.fillStyle = 'rgba(2,6,10,0.22)'; c.fillRect(0, 0, 640, 360); layer(c, 'rx3', 215, 0.6, cx, 300 + (f2 - 260) * 0.62); };
+        const cy2 = cy - (DY - 330), f2 = DY - cy; c.fillStyle = '#04070a'; c.fillRect(0, 0, G.VW, 360);
+        { const im = L9.img.rx1, d = PX().rx1; if (im && d) { const h = 400, w = d[0] * h / d[1], y = clamp(-20 - cy2 * 0.06, 360 - h, 0); for (let x = -((cx * 0.12 % w) + w) % w; x < G.VW; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); } }
+        c.fillStyle = 'rgba(2,6,10,0.15)'; c.fillRect(0, 0, G.VW, 360); layer(c, 'rx2', 250, 0.32, cx, 268 + (f2 - 260) * 0.3);
+        c.fillStyle = 'rgba(2,6,10,0.22)'; c.fillRect(0, 0, G.VW, 360); layer(c, 'rx3', 215, 0.6, cx, 300 + (f2 - 260) * 0.62); };
       const zoneBg = (n, wIn, wOut, kx, yy) => { const im = L9.img[n], d = PX()[n]; if (!im || !d || wIn <= wOut) return; const h = d[1], w = d[0], y = clamp(yy, 360 - h, 0);
-        const x0 = 640 * (1 - wIn), x1 = 640 * (1 - wOut), draw = n === 'bgB' ? tunBg : n === 'bgC' ? reactBg : () => { for (let x = -((cx * kx % w) + w) % w; x < 640; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); };
-        for (let i = 0; i < 4; i++) { const e = 10 * (4 - i), a = x0 > 0 ? x0 - e : 0, b = x1 < 640 ? x1 + e : 640; if (i < 3 && a <= 0 && b >= 640) continue;
+        const x0 = G.VW * (1 - wIn), x1 = G.VW * (1 - wOut), draw = n === 'bgB' ? tunBg : n === 'bgC' ? reactBg : () => { for (let x = -((cx * kx % w) + w) % w; x < G.VW; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); };
+        for (let i = 0; i < 4; i++) { const e = 10 * (4 - i), a = x0 > 0 ? x0 - e : 0, b = x1 < G.VW ? x1 + e : G.VW; if (i < 3 && a <= 0 && b >= G.VW) continue;
           c.save(); c.globalAlpha = i < 3 ? 0.25 : 1; c.beginPath(); c.rect(i < 3 ? a : x0, 0, (i < 3 ? b - a : x1 - x0), 360); c.clip(); draw(); c.restore(); } };
       zoneBg('bgB', bI, bO, 0.16, -(cy - 100) * 0.2); zoneBg('bgC', cI, 0, 0.14, -(cy - 700) * 0.3);
       if (false) {     // наклонный тоннель (арки отключены: фон теперь тоннель как в погоне): средний план — арки крепи вдоль спуска, сдвигаются медленнее игрового плана (объём)
-        const f = 0.6, [aw, ah] = L9.size('part9', 'arch'), ak = 2.2; c.save(); c.beginPath(); c.rect(640 * (1 - bI), 0, 640 * (bI - bO), 360); c.clip();
-        for (let ax = 12000; ax < 16200; ax += 420) { const ay = 330 + (ax - 12440) * 0.3 + 120, sx = (ax - (cx + 320)) * f + 320, sy = (ay - (cy + 180)) * f + 180; if (sx < -aw * ak || sx > 640 + aw * ak) continue; S(c, 'part9', 'arch', sx, sy - ah * ak / 2, ak); }
-        c.restore(); c.fillStyle = 'rgba(2,6,10,' + 0.3 * wB + ')'; c.fillRect(0, 0, 640, 360);
+        const f = 0.6, [aw, ah] = L9.size('part9', 'arch'), ak = 2.2; c.save(); c.beginPath(); c.rect(G.VW * (1 - bI), 0, G.VW * (bI - bO), 360); c.clip();
+        for (let ax = 12000; ax < 16200; ax += 420) { const ay = 330 + (ax - 12440) * 0.3 + 120, sx = (ax - (cx + G.VW / 2)) * f + G.VW / 2, sy = (ay - (cy + 180)) * f + 180; if (sx < -aw * ak || sx > 640 + aw * ak) continue; S(c, 'part9', 'arch', sx, sy - ah * ak / 2, ak); }
+        c.restore(); c.fillStyle = 'rgba(2,6,10,' + 0.3 * wB + ')'; c.fillRect(0, 0, G.VW, 360);
       }
-      if (wA + wB + wC > 0) { c.fillStyle = 'rgba(2,6,10,' + (0.18 * Math.max(wA, wB, wC)) + ')'; c.fillRect(0, 0, 640, 360); }
-      if (bI < 1) { c.save(); c.beginPath(); c.rect(0, 0, 640 * (1 - bI), 360); c.clip(); layer(c, 'px3', 215, 0.6, cx, 300 + (fy - 260) * 0.62); c.restore(); }     // машины общего плана уходят той же шторкой, что входит тоннель
-      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, 640, 360);
+      if (wA + wB + wC > 0) { c.fillStyle = 'rgba(2,6,10,' + (0.18 * Math.max(wA, wB, wC)) + ')'; c.fillRect(0, 0, G.VW, 360); }
+      if (bI < 1) { c.save(); c.beginPath(); c.rect(0, 0, G.VW * (1 - bI), 360); c.clip(); layer(c, 'px3', 215, 0.6, cx, 300 + (fy - 260) * 0.62); c.restore(); }     // машины общего плана уходят той же шторкой, что входит тоннель
+      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, G.VW, 360);
     };
     // рука-разгрузчик с потолка: опускает тело на ленту, раскрывает клешню, поднимается за следующим (цикл UNL)
-    M.drawUnloader = (c, P) => { for (const b of BELTS) if (Math.abs(b.arm - P.cam.x - 320) < 480) M.drawArm(c, P, b.arm, b); };
+    M.drawUnloader = (c, P) => { for (const b of BELTS) if (Math.abs(b.arm - P.cam.x - G.VW / 2) < 560) M.drawArm(c, P, b.arm, b); };
     M.drawArm = (c, P, ARM_X, B) => {
       const im = L9.img.unload9, D = L9D.unload9; if (!im || !D) return;
       const u = (M.unlT || 0) % UNL / UNL, low = 300, high = Math.min(150, P.cam.y - 70);     // сверху — из-за края экрана
@@ -382,7 +382,7 @@
       for (const p of M.props) S(c, 'cover9', p.hp > 0 ? p.kind : ({ console: 'consoleDead', tube: 'tubeDead', waste: 'wasteBoom', gas: 'wasteBoom' })[p.kind], p.x, p.y + 2, 1);
       for (const a of M.acid) S(c, 'fxL9', 'acidHit', a.x, a.y - 4, 0.45, { a: clamp((a.life - a.t) / 0.6, 0, 1) });
       for (const d of M.drops) S(c, 'fxL9', 'acid', d.x, d.y, 0.09, { add: 1 });
-      for (const x of DRIPS) if (Math.abs(x - P.cam.x - 320) < 400) { const f = L9.LAB.floorBelow(M, x, P.cam.y, 400); if (f != null) S(c, 'fxL9', 'acidHit', x, f - 1, 0.22, { a: 0.35 + Math.sin(t * 3 + x) * 0.1 }); }     // лужа под протечкой — предупреждение
+      for (const x of DRIPS) if (Math.abs(x - P.cam.x - G.VW / 2) < 480) { const f = L9.LAB.floorBelow(M, x, P.cam.y, 400); if (f != null) S(c, 'fxL9', 'acidHit', x, f - 1, 0.22, { a: 0.35 + Math.sin(t * 3 + x) * 0.1 }); }     // лужа под протечкой — предупреждение
       L9.LAB.moversDraw(c, M, P); L9.LAB.leversDraw(c, M, P);
       L9.LAB.trapsDraw(c, M, P);
       // подборы
@@ -410,7 +410,7 @@
       S(c, 'lift9', 'winch', cxl, wTop + wh * LK / 2, LK);
     };
     M.drawCar = (c, L) => { if (L.kind === 'big') return L9.LAB.bigLiftDraw(c, L, L9.PARTS.lab); if (L.kind) return; const [, ch] = L9.size('lift9', 'car'), top = L.y - L9D.lift9.carDeck * 0.5 * LK; if (L.down) { c.save(); c.beginPath(); c.rect(L.x - 40, L.y - 400, L.w + 80, Math.min(400 + 14, 336 - (L.y - 400))); c.clip(); } S(c, 'lift9', 'car', L.x + L.w / 2, top + ch * LK / 2, LK); if (L.down) c.restore(); };     // спусковой лифт: низ рамы не уходит под пол
-    M.drawHud = (c, P) => { if (M.lifts[0].on === 1) G.text('ПОДЪЁМ: ' + Math.round((1 - (M.lifts[0].y - M.lifts[0].y1) / (M.lifts[0].y0 - M.lifts[0].y1)) * 100) + '%', 320, 30, { align: 'center', size: 8, color: '#ffd84a' }); };
+    M.drawHud = (c, P) => { if (M.lifts[0].on === 1) G.text('ПОДЪЁМ: ' + Math.round((1 - (M.lifts[0].y - M.lifts[0].y1) / (M.lifts[0].y0 - M.lifts[0].y1)) * 100) + '%', G.VW / 2, 30, { align: 'center', size: 8, color: '#ffd84a' }); };
     return M;
   };
 })();

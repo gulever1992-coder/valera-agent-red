@@ -1,19 +1,30 @@
 'use strict';
 // ============ ДВИЖОК: экран, ввод, звук, утилиты, частицы, текст ============
-const W = 640, H = 360;
-const G = { W, H, t: 0, dt: 0, debug: false, VER: '1086' };
+// логический кадр 640x360. На телефоне кадр шире (по форме экрана, без чёрных полос): WIDE — ширина холста, W — ширина кадра
+// текущего режима (640 или WIDE), переключает js/wide.js. На ПК WIDE = 640, всё как раньше. ?w=780 — проверка на ПК
+const H = 360, WIDE = (() => {
+  const q = /[?&]w=(\d+)/.exec(location.search); if (q) return Math.max(640, Math.min(800, +q[1]));
+  if (!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches)) return 640;
+  const a = Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height);
+  return Math.max(640, Math.min(800, Math.round(180 * a) * 2));
+})();
+let W = 640;
+const G = { W, H, t: 0, dt: 0, debug: false, VER: '1171' };
 window.G = G;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-canvas.width = W * 2; canvas.height = H * 2;
+canvas.width = WIDE * 2; canvas.height = H * 2;
+Object.defineProperty(G, 'VW', { get: () => W });     // ширина кадра для файлов, где своя W
+G.KX = 1; G.TX = 1; G.viewW = WIDE;
 ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 G.ctx = ctx;
 
 function fitCanvas() {
-  const s = Math.min(window.innerWidth / W, window.innerHeight / H);
-  canvas.style.width = Math.floor(W * s) + 'px';
-  canvas.style.height = Math.floor(H * s) + 'px';
+  let s = Math.min(window.innerWidth / WIDE, window.innerHeight / H), w = WIDE * s, h = H * s;
+  if (WIDE > 640) { if (window.innerWidth / w < 1.1) w = window.innerWidth; if (window.innerHeight / h < 1.1) h = window.innerHeight; }     // телефон: последние пиксели — растяжением, незаметно
+  canvas.style.width = Math.floor(w) + 'px';
+  canvas.style.height = Math.floor(h) + 'px';
 }
 window.addEventListener('resize', fitCanvas);
 fitCanvas();
@@ -90,26 +101,8 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { const a = Input.bind[e.code]; if (a) Input.release(a); });
 window.addEventListener('blur', () => { Input.down = {}; });
-// сенсорные кнопки
-(function setupTouch() {
-  const box = document.getElementById('touch');
-  if (!box) return;
-  const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-  if (isTouch) document.body.classList.add('touch');
-  box.querySelectorAll('[data-a]').forEach(el => {
-    const a = el.dataset.a;
-    const on = e => { e.preventDefault(); Input.press(a); Input.lastDevice = 'touch'; el.classList.add('on'); Sound.unlock(); };
-    const off = e => { e.preventDefault(); Input.release(a); el.classList.remove('on'); };
-    el.addEventListener('touchstart', on, { passive: false });
-    el.addEventListener('touchend', off, { passive: false });
-    el.addEventListener('touchcancel', off, { passive: false });
-    el.addEventListener('mousedown', on);
-    el.addEventListener('mouseup', off);
-    el.addEventListener('mouseleave', off);
-  });
-  canvas.addEventListener('touchstart', e => { Sound.unlock(); Input.press('start'); setTimeout(() => Input.release('start'), 50); }, { passive: true });
-  canvas.addEventListener('mousedown', () => { Sound.unlock(); Input.press('start'); setTimeout(() => Input.release('start'), 50); });
-})();
+// сенсорное управление — js/touch.js; здесь только клик мышью = «дальше»
+canvas.addEventListener('mousedown', () => { Sound.unlock(); Input.press('start'); setTimeout(() => Input.release('start'), 50); });
 G.Input = Input;
 
 // ---------- звук (синтез WebAudio, без файлов) ----------

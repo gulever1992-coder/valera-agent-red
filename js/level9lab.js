@@ -131,9 +131,9 @@
     },
     camera(dt) {
       const M = P.M, c = P.cam, look = P.dir * 70;
-      const Z = M.zoom || 1, VW = 640 / Z, VH = 360 / Z, tx = clamp(P.x - VW / 2 + look, M.x0, M.x1 - VW), gy = P.onG || P.climb ? (P.camGY = P.y) : Math.max(P.camGY ?? P.y, P.y), ty = clamp(M.camY ? M.camY(gy) : gy - (Math.abs(gy - 330) < 3 ? 272 : P.x > 16500 && gy > 1200 ? 292 : 230), M.y0, M.y1 - VH);     // по опоре, а не по прыжку; на основном полу ниже — меньше пустоты под ним
+      const Z = M.zoom || 1, VW = G.VW / Z, VH = 360 / Z, tx = clamp(P.x - VW / 2 + look, M.x0, M.x1 - VW), gy = P.onG || P.climb ? (P.camGY = P.y) : Math.max(P.camGY ?? P.y, P.y), ty = clamp(M.camY ? M.camY(gy) : gy - (Math.abs(gy - 330) < 3 ? 272 : P.x > 16500 && gy > 1200 ? 292 : 230), M.y0, M.y1 - VH);     // по опоре, а не по прыжку; на основном полу ниже — меньше пустоты под ним
       c.x += (tx - c.x) * Math.min(1, dt * 4); c.y += (ty - c.y) * Math.min(1, dt * 4.5);
-      if (M.camLock) { const k = M.camLock(P); if (k) { c.x = clamp(c.x, k[0], k[1] - 640 / (M.zoom || 1)); } }
+      if (M.camLock) { const k = M.camLock(P); if (k) { c.x = clamp(c.x, k[0], k[1] - G.VW / (M.zoom || 1)); } }
     },
     // ---- стрельба
     muzzle() { const a = AIM[P.aim]; return [P.x + P.dir * a.mx, P.y - a.my, a.a]; },
@@ -180,7 +180,7 @@
           }
         }
         if (!b.dead && M.shootProps) M.shootProps(b, P);
-        if (b.t > 1.6 || b.x < P.cam.x - 60 || b.x > P.cam.x + 640 / (M.zoom || 1) + 60 || b.y < P.cam.y - 80 || b.y > P.cam.y + 360 / (M.zoom || 1) + 80) b.dead = true;
+        if (b.t > 1.6 || b.x < P.cam.x - 60 || b.x > P.cam.x + G.VW / (M.zoom || 1) + 60 || b.y < P.cam.y - 80 || b.y > P.cam.y + 360 / (M.zoom || 1) + 80) b.dead = true;
       }
       // семечки: прорастают в подсолнух-мину и взрываются (цепная реакция)
       P.bul = P.bul.filter(b => !b.dead);
@@ -199,7 +199,7 @@
     // ---------- отрисовка ----------
     draw(lv, c) {
       const M = P.M, cx = Math.round(P.cam.x), cy = Math.round(P.cam.y);
-      c.fillStyle = '#04070a'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = '#04070a'; c.fillRect(0, 0, G.VW, 360);
       M.drawBack(c, cx, cy, P);
       c.save(); if (M.zoom) c.scale(M.zoom, M.zoom); c.translate(-cx, -cy);
       P.drawFloor(c);
@@ -217,10 +217,10 @@
       M.drawFront && M.drawFront(c, P);
       c.restore();
       M.drawOver && M.drawOver(c, cx, cy, P);
-      if (P.hintT > 0 && P.hint) G.text(Game.fmtHint(P.hint), 320, 46, { align: 'center', size: 8, color: '#9cf', outline: true });
+      if (P.hintT > 0 && P.hint) G.text(Game.fmtHint(P.hint), G.VW / 2, 46, { align: 'center', size: 8, color: '#9cf', outline: true });
     },
     drawFloor(c) {     // пол, опоры под ним, лента и цистерны — раньше всех предметов: всё стоит ПОВЕРХ пола
-      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + 640 / (M.zoom || 1) + 100;
+      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + G.VW / (M.zoom || 1) + 100;
       M.drawBackWorld && M.drawBackWorld(c, P);
       // пол — тонкая металлическая плита (бесшовная полоса labFloor), под ней виден дальний план; торцы плиты на опорных колоннах
       const fim = L9.img.labFloor, FH = 34;
@@ -239,7 +239,7 @@
       M.drawOnFloor && M.drawOnFloor(c, P);
     },
     drawWalks(c) {
-      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + 640 / (M.zoom || 1) + 100;
+      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + G.VW / (M.zoom || 1) + 100;
       // мостки v5 (cw9): опоры, лестница и настил — один рисунок; передние перила (F) — после Валеры в drawRails
       LAB.camY = P.cam.y; for (const w of M.walks) if (!w.gone && !w.own && w[0] < x1 && w[0] + w[2] > x0) LAB.cwLayer(c, M, w, 'B');
     },
@@ -248,7 +248,7 @@
       for (const l of M.lifts || []) M.drawCar ? M.drawCar(c, l) : S(c, 'plat9', 'lift', l.x + l.w / 2, l.y + 24, l.w / 53);
     },
     drawRails(c) {     // передние перила мостков — перед Валерой и врагами
-      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + 640 / (M.zoom || 1) + 100;
+      const M = P.M, x0 = P.cam.x - 100, x1 = P.cam.x + G.VW / (M.zoom || 1) + 100;
       for (const w of M.walks) if (!w.gone && !w.own && w[0] < x1 && w[0] + w[2] > x0) LAB.cwLayer(c, M, w, 'F');
     },
     drawValera(c) {

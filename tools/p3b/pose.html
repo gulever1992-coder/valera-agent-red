@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Таракан — позы</title>
+<style>body{background:#111;color:#ddd;font:14px sans-serif;margin:8px}canvas{width:960px;height:540px;display:block;background:#000}
+button{margin:2px;padding:4px 8px}button.on{background:#e8a33a}</style></head><body>
+<canvas id="cv" width="1280" height="720"></canvas>
+<div id="bt"></div>
+<div>Отстрелить: <label><input type="checkbox" data-a="lL">низ-лев (газета)</label> <label><input type="checkbox" data-a="lR">низ-прав (сигарета)</label>
+<label><input type="checkbox" data-a="uL">верх-лев</label> <label><input type="checkbox" data-a="uR">верх-прав</label> <label><input type="checkbox" id="fl">зеркально</label></div>
+<script>const L10 = {}; const L3 = {};</script>
+<script src="../../js/l10skin.js"></script>
+<script src="../../js/roach_rig_data.js"></script>
+<script src="../../js/l3roach.js"></script>
+<script>
+const cv = document.getElementById('cv'), c = cv.getContext('2d'); c.scale(2, 2);
+const bg = new Image(); bg.src = '../../art_src/l3boss/old_scene.png';
+const R = new L3.Roach('../../assets/l3/roach_rig.png'); window.R = R;
+const bt = document.getElementById('bt');
+for (const p of L3.ROACH_POSES) { const b = document.createElement('button'); b.textContent = p; b.onclick = () => { R.set(p); [...bt.children].forEach(x => x.classList.toggle('on', x === b)); }; bt.appendChild(b); }
+document.querySelectorAll('[data-a]').forEach(i => i.onchange = () => R.lost[i.dataset.a] = i.checked);
+document.getElementById('fl').onchange = e => R.flip = e.target.checked ? -1 : 1;
+cv.onclick = () => R.flash = 0.12;
+let last = performance.now();
+(function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; R.update(dt);
+  c.clearRect(0, 0, 640, 360); if (bg.complete) c.drawImage(bg, 0, 0, 640, 360);
+  R.draw(c, 320, 314);
+  requestAnimationFrame(loop);
+})(last);
+</script></body></html>

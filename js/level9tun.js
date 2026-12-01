@@ -39,14 +39,13 @@
       Object.assign(P, { lv, hp: 100, inv: 1.2, t: t0, dist: 0, v: speedAt(t0), x: 170, y: 300, z: 0, vz: 0, fireT: 0, fireA: 0, aim: 'fwd', shots: [], eb: [], fx: [], o: [], si: SCRIPT.findIndex(s => s[0] > t0), hi: HEAL.findIndex(h => h > t0), ck: ck || 0, endT: 0, truck: null, tilt: 0, scroll: { wall: 0, ceil: 0, floor: 0, arch: 0 } });
       if (P.si < 0) P.si = SCRIPT.length; if (P.hi < 0) P.hi = HEAL.length;
       try { Music.play('chase'); } catch (e) {}
-      if (!ck) { lv.say('ДВИЖЕНИЕ — СТРЕЛКИ   ПРЫЖОК {jump}', 3.5); P.tut = 1; }
+      if (!ck && typeof Pager !== 'undefined') Pager.tip(Game.fmtHint('Стрелки — движение, {jump} — прыжок. Огонь вперёд — {punch}, огонь НАЗАД — {throw}, вверх — {up}+{punch}. Не врежься в капсулы со спящими!'));   // подсказки управления — только в пейджер
     },
     onDie(lv) { lv.ck = P.ck; Sound.play('boom'); P.boom(P.x, P.y - 30, 1.5); },
     deadUpdate(lv, dt) { P.updFx(dt); },
     boom(x, y, s = 1.2) { P.fx.push({ sh: 'fxA9', fr: ['boom0', 'boom1', 'boom2', 'boom3'], x, y, s, t: 0, life: 0.6, scroll: 1 }); },
     update(lv, dt) {
       const I = G.Input; P.t += dt; P.inv -= dt; P.fireT -= dt; P.fireA -= dt;
-      if (P.tut && P.t > 3.6) { P.tut = 0; lv.say('ОГОНЬ ВПЕРЁД {punch}   НАЗАД {throw}   ВВЕРХ: {up}+{punch}   НЕ ВРЕЖЬСЯ В КАПСУЛЫ СО СПЯЩИМИ!', 4.5); }
       for (let i = 1; i < CKS.length; i++) if (P.t >= CKS[i] && P.ck < i) { P.ck = i; lv.ck = i; lv.say('КОНТРОЛЬНАЯ ТОЧКА', 1.2); }
       // скорость: растёт со временем; {right} — газ (+15 %), {left} — тормоз (−20 %)
       const acc = (I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0);
@@ -69,7 +68,7 @@
         P.shots.push({ x: mx, y: my, vx: Math.cos(a) * 1100, vy: Math.sin(a) * 1100, t: 0, gy: P.y });
       }
       while (P.si < SCRIPT.length && SCRIPT[P.si][0] <= P.t) { P.spawn(SCRIPT[P.si][1], SCRIPT[P.si][2]); P.si++; }
-      while (P.hi < HEAL.length && HEAL[P.hi] <= P.t) { P.o.push({ type: 'heal', kind: P.hi % 2 ? 'pelmeni' : 'kefir', x: 700, y: rnd(Y0 + 10, Y1 - 10), t: 0, hp: 99 }); P.hi++; }
+      while (P.hi < HEAL.length && HEAL[P.hi] <= P.t) { P.o.push({ type: 'heal', kind: P.hi % 2 ? 'pelmeni' : 'kefir', x: G.VW + 60, y: rnd(Y0 + 10, Y1 - 10), t: 0, hp: 99 }); P.hi++; }
       P.updObjs(lv, dt); P.updShots(lv, dt); P.updFx(dt);
       if (P.truck && P.truck.final && P.t > DUR + 4) { P.killBtr(P.truck); lv.say('БТР врезался в опору!', 2); }
       if (P.t > DUR && !P.endT && !P.truck) { P.endT = 0.001; lv.say('ВПЕРЕДИ ШЛЮЗ ЛАБОРАТОРИИ...', 2.5); }
@@ -78,11 +77,11 @@
     // ствол автомата Валеры для каждого прицела: [x, высота над низом капсулы] при масштабе 1
     MUZ: { fwd: [70, 92], back: [-66, 92], up: [52, 112] },
     spawn(what, o) {
-      if (what === 'bar' || what === 'beam' || what === 'slime' || what === 'wreck') P.o.push({ type: 'obst', kind: o.kind || ({ bar: 'barrel', beam: 'beam', slime: 'slime', wreck: 'wreck' })[what], x: 700, y: o.y, t: 0, hp: what === 'bar' ? 2 : 99 });
-      else if (what === 'sleep') P.o.push({ type: 'sleep', kind: o.k, x: o.from > 0 ? 700 : -160, y: o.y, ty: o.y, vx: o.from > 0 ? -rnd(170, 240) : rnd(150, 210), t: 0, hp: 99, cr: 0 });
-      else if (what === 'cyb') { const d = CYB[o.k]; P.o.push({ type: 'cyb', kind: o.k, sh: d.sh, sz: d.sz || 1, gun: d.gun, x: o.from > 0 ? 700 : -140, y: o.y, ty: o.y, rel: (o.from > 0 ? rnd(120, 200) : -rnd(150, 210)) * (0.6 + 0.4 * (d.sz || 1)), hold: rnd(6, 9), t: 0, hp: d.hp, cd: rnd(0.8, 1.4), fireA: 0 }); }
+      if (what === 'bar' || what === 'beam' || what === 'slime' || what === 'wreck') P.o.push({ type: 'obst', kind: o.kind || ({ bar: 'barrel', beam: 'beam', slime: 'slime', wreck: 'wreck' })[what], x: G.VW + 60, y: o.y, t: 0, hp: what === 'bar' ? 2 : 99 });
+      else if (what === 'sleep') P.o.push({ type: 'sleep', kind: o.k, x: o.from > 0 ? G.VW + 60 : -160, y: o.y, ty: o.y, vx: o.from > 0 ? -rnd(170, 240) : rnd(150, 210), t: 0, hp: 99, cr: 0 });
+      else if (what === 'cyb') { const d = CYB[o.k]; P.o.push({ type: 'cyb', kind: o.k, sh: d.sh, sz: d.sz || 1, gun: d.gun, x: o.from > 0 ? G.VW + 60 : -140, y: o.y, ty: o.y, rel: (o.from > 0 ? rnd(120, 200) : -rnd(150, 210)) * (0.6 + 0.4 * (d.sz || 1)), hold: rnd(6, 9), t: 0, hp: d.hp, cd: rnd(0.8, 1.4), fireA: 0 }); }
       else if (what === 'train') { P.o.push({ type: 'train', y: o.y, x: -2200, wt: 1.6, t: 0, hp: 999 }); Sound.play('warn'); }
-      else if (what === 'tv') P.o.push({ type: 'tv', x: 700, y: 52, line: o.line, t: 0, hp: 2 });
+      else if (what === 'tv') P.o.push({ type: 'tv', x: G.VW + 60, y: 52, line: o.line, t: 0, hp: 2 });
       else if (what === 'btr') { P.truck = { type: 'btr', x: -360, y: 300, hp: o.hp, max: o.hp, leave: o.leave, final: o.final, t: 0, cd: 2, burst: 0 }; P.o.push(P.truck); Sound.play('warn'); P.lv.say(o.final ? 'БТР ОХРАНЫ! УНИЧТОЖЬ ЕГО — СТРЕЛЯЙ НАЗАД {throw}' : 'СЗАДИ БТР! БЫСТРЕЕ!', 3); }
     },
     ebul(x, y, tx, ty, sp = 440, dmg = 6) { const a = Math.atan2(ty - y, tx - x); P.eb.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, dmg }); },
@@ -115,7 +114,7 @@
           q.x += clamp(tgtX - q.x, -300, 300) * dt * 1.5; if (q.hold <= 0 && (q.x < -200 || q.x > 800)) q.dead = true;
           q.y += clamp((q.hold > 0 ? P.y + Math.sin(q.t * 0.8 + q.rel) * 36 : q.ty) - q.y, -60, 60) * dt; q.y = clamp(q.y, Y0, Y1);
           q.cd -= dt; q.fireA -= dt;
-          if (q.cd <= 0 && q.x > -30 && q.x < 650) {
+          if (q.cd <= 0 && q.x > -30 && q.x < G.VW + 10) {
             const k = sc(q.y) * q.sz; q.back = P.x < q.x; q.fireA = 0.3;
             if (q.gun === 'bomb') { q.cd = rnd(1.7, 2.3); P.bomb(q.x + (q.back ? -30 : 30) * k, q.y - 90 * k); Sound.play('throw'); }
             else { q.cd = q.gun === 'mg' ? rnd(0.9, 1.3) : rnd(1.1, 1.6); P.ebul(q.x + (q.back ? -60 : 60) * k, q.y - 80 * k, P.x + rnd(-20, 20), P.y - P.z - 60 * k0 + rnd(-18, 18)); Sound.play('shot', 0.7); }
@@ -150,7 +149,7 @@
         }
         e.x += e.vx * dt; e.y += e.vy * dt;
         if (e.x > pb[0] && e.x < pb[0] + pb[2] && e.y > pb[1] && e.y < pb[1] + pb[3]) { e.dead = true; P.hitP(e.dmg); P.fx.push({ sh: 'fxA9', fr: ['spark'], x: e.x, y: e.y, s: 0.5, t: 0, life: 0.12 }); }
-        if (e.t > 2 || e.x < -40 || e.x > 680) e.dead = true;
+        if (e.t > 2 || e.x < -40 || e.x > G.VW + 40) e.dead = true;
       }
       P.eb = P.eb.filter(e => !e.dead);
     },
@@ -174,14 +173,14 @@
             } else if (q.type === 'cyb' && Math.random() < 0.4) Sound.play('hit');
           }
         }
-        if (s.x < -20 || s.x > 660 || s.y < -20) s.dead = true;
+        if (s.x < -20 || s.x > G.VW + 20 || s.y < -20) s.dead = true;
       }
       P.shots = P.shots.filter(s => !s.dead);
     },
     updFx(dt) { for (const f of P.fx) { f.t += dt; if (f.vx) f.x += f.vx * dt; if (f.scroll) f.x -= (P.v || 0) * dt * 0.6; } P.fx = P.fx.filter(f => f.t < f.life); for (const q of P.o || []) if (q.type === 'fire') { q.x -= P.v * dt; if ((q.life -= dt) <= 0) q.dead = true; } },
     // ---------- отрисовка ----------
     draw(lv, c) {
-      c.fillStyle = '#04070a'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = '#04070a'; c.fillRect(0, 0, G.VW, 360);
       c.save(); c.translate(320, 300); c.rotate(P.tilt); if (P.tilt) { const z = 1 + Math.abs(P.tilt) * 2.4; c.scale(z, z); } c.translate(-320, -300);
       P.layer(c, 'tunWall', P.scroll.wall, 0, 250);      // дальняя стена с трубами
       P.layer(c, 'tunCeil', P.scroll.ceil, -6, 150);     // свод с трубами
@@ -200,12 +199,12 @@
       for (const q of P.o) if (q.type === 'train' && q.wt > 0 && (q.t * 6 | 0) % 2) S(c, 'prop9', 'lampOn', 16, q.y - 40, 0.8);
       P.drawArches(c);
       c.restore();
-      if (P.truck && !P.truck.dead) { const b = P.truck; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(220, 26, 200, 14); c.fillStyle = '#501'; c.fillRect(223, 29, 194, 8); c.fillStyle = '#e33'; c.fillRect(223, 29, 194 * clamp(b.hp / b.max, 0, 1), 8); G.text('БТР ОХРАНЫ', 320, 29, { align: 'center', size: 8 }); }
-      if (P.endT) { c.fillStyle = `rgba(0,0,0,${clamp((P.endT - 1.6) / 1.4, 0, 1)})`; c.fillRect(0, 0, 640, 360); }
+      if (P.truck && !P.truck.dead) { const b = P.truck; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(220, 26, 200, 14); c.fillStyle = '#501'; c.fillRect(223, 29, 194, 8); c.fillStyle = '#e33'; c.fillRect(223, 29, 194 * clamp(b.hp / b.max, 0, 1), 8); G.text('БТР ОХРАНЫ', G.VW / 2, 29, { align: 'center', size: 8 }); }
+      if (P.endT) { c.fillStyle = `rgba(0,0,0,${clamp((P.endT - 1.6) / 1.4, 0, 1)})`; c.fillRect(0, 0, G.VW, 360); }
     },
     layer(c, name, off, y, h) {   // бесшовный тайл (склеен при сборке)
       const im = L9.img[name]; if (!im) return; const w = im.width / im.height * h, x0 = -((off % w) + w) % w;
-      for (let x = x0 - w; x < 700; x += w) c.drawImage(im, Math.floor(x), y, Math.ceil(w) + 1, h);
+      for (let x = x0 - w; x < G.VW + 60; x += w) c.drawImage(im, Math.floor(x), y, Math.ceil(w) + 1, h);
     },
     drawArches(c) {   // передний план: одна большая арка (край за пределами кадра) и колонны от края до края экрана
       const step = 760, off = P.scroll.arch, i0 = Math.floor(off / step), names = ['rib', 'glass', 'pillar', 'glass', 'pillar'];   // одна арка за цикл
@@ -239,7 +238,7 @@
       const k = clamp(P.t / DUR, 0, 1);
       c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(220, 6, 200, 16); c.fillStyle = '#123'; c.fillRect(223, 15, 194, 4); c.fillStyle = '#3cf'; c.fillRect(223, 15, 194 * k, 4);
       HUD.useRow(); G.text(Math.round(P.v / 4) + ' КМ/Ч', 74, 21, { size: 8, color: P.v > 850 ? '#ff6a4a' : P.v > 650 ? '#ffd84a' : '#fff' });
-      if (P.truck && P.truck.x > P.x - 330 && (P.t * 3 | 0) % 2) G.text('БЫСТРЕЕ! >>>', 320, 60, { align: 'center', size: 16, color: '#ff4a3a', outline: true });
+      if (P.truck && P.truck.x > P.x - 330 && (P.t * 3 | 0) % 2) G.text('БЫСТРЕЕ! >>>', G.VW / 2, 60, { align: 'center', size: 16, color: '#ff4a3a', outline: true });
     },
   };
   L9.TUN = { DUR, speedAt, Y0, Y1 };

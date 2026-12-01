@@ -124,6 +124,7 @@ WHO.semen = WHO.semen || { name: 'СЕМЁН', color: '#7cff6a', voice: 60 };
     }
     get canPause() { return !(this.P && this.P.cine); }     // в катсцене Esc = пропуск, не пауза
     reset() {
+      if (this.dead && this.cpScore != null) { this.score = this.cpScore; this.stats.secrets = this.cpSec; this.badgeGot = Object.assign({}, this.cpBadge); } this.cpScore = this.score; this.cpSec = this.stats.secrets; this.cpBadge = Object.assign({}, this.badgeGot); this._ck = this.ck;   // очки фиксируются на контрольных точках
       this.t = 0; this.dead = 0; this.done = false; this.fadeIn = 0.7; this.msg = null; this.msgT = 0; this.tv = null; this.tvT = 0; this.eaten = 0; this.tn = null; this.tnT = 3.5;
       this.P = L10.PARTS[this.partName]; this.P.start(this, this.ck); if (L10.Drops) L10.Drops.reset(this);
     }
@@ -159,6 +160,7 @@ WHO.semen = WHO.semen || { name: 'СЕМЁН', color: '#7cff6a', voice: 60 };
       if (Scene.active) { Scene.tick(dt); if (this.P.cutUpdate) this.P.cutUpdate(this, dt); return; }
       if (this.dead) { this.dead += dt; if (this.P.deadUpdate) this.P.deadUpdate(this, dt); if (this.dead > (this.P.deadTime || 2.6)) { this.deathText = null; this.reset(); } return; }
       this.stats.time += dt;
+      if (this.ck !== this._ck) { this._ck = this.ck; this.cpScore = this.score; this.cpSec = this.stats.secrets; this.cpBadge = Object.assign({}, this.badgeGot); }
       this.P.update(this, dt);
       this.tauntUpd(dt);
       if (L10.Drops) L10.Drops.update(this, dt);

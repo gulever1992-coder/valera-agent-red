@@ -287,26 +287,20 @@ L6.Foe = class {
     }
   }
   // струя из-под хвоста — отдельный сплайн (Безье), бьёт только назад
-  drawJet(c, cx, y) {
-    const f = this.facing, k = Math.min(1, (this.st - 0.1) / 0.18), T = this.t * 9;
-    const X = this.x - cx, p0 = [X - f * 22, y - 20], p1 = [X - f * (60 * k), y - 20 - 34 * k], p2 = [X - f * (112 * k), y - 20 - 30 * k], p3 = [X - f * (22 + 132 * k), y - 20 + 14 * k * 0.4];
-    const pt = t => { const u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; };
-    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const [w, col, dash] of [[8, 'rgba(70,160,230,0.85)', 0], [5, 'rgba(150,215,255,0.95)', 0], [2, 'rgba(255,255,255,0.95)', 1]]) {
-      c.strokeStyle = col; c.lineWidth = w * (0.6 + 0.4 * k); if (dash) { c.setLineDash([9, 7]); c.lineDashOffset = -T * 14; } else c.setLineDash([]);
-      c.beginPath(); c.moveTo(p0[0], p0[1]); c.bezierCurveTo(p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]); c.stroke();
-    }
-    c.setLineDash([]); c.fillStyle = 'rgba(200,240,255,0.9)';
-    for (let i = 0; i < 7; i++) { const t = ((T * 0.7 + i / 7) % 1) * 0.95 + 0.05, q = pt(t); c.fillRect(Math.round(q[0] + Math.sin(T * 3 + i * 2) * 3 - 1), Math.round(q[1] + Math.cos(T * 2.3 + i) * 3 - 1), 2, 2); }
-    c.restore();
+  drawJet(c, cx, y) {   // струя — арт Flow (assets/l6_jet.png, кадры L6HD.jet: x,y,w,h и точка выхода внизу слева). Выходит из-под хвоста, рисуется ПОД бобром, падает на землю
+    const im = window.__l6jet || (window.__l6jet = Object.assign(new Image(), { src: 'assets/l6_jet.png?v=' + G.VER }));
+    if (!im.complete || !im.naturalWidth || !window.L6HD) return;
+    const f = this.facing, k = Math.min(1, (this.st - 0.1) / 0.18), i = k < 0.45 ? 0 : k < 0.9 ? 1 : 2 + ((this.t * 8 | 0) % 2), q = L6HD.jet[i], s = 0.46;
+    c.save(); c.translate(Math.round(this.x - cx + f * 5), Math.round(y - 13)); c.scale(-f, 1); c.rotate(0.075);   // бьёт назад; наклон — чтобы брызги легли на землю
+    c.drawImage(im, q[0], q[1], q[2], q[3], -q[4] * s, -q[5] * s, q[2] * s, q[3] * s); c.restore();
   }
   draw(c, cx, cy = 0, o = {}) {
     if (this.gone) return;
     let y = this.y - cy;
     if (this.type === 'amanita' && (this.state === 'walk')) y -= Math.abs(Math.sin(this.t * 9)) * 1.5;
     const flash = o.flash || (this.flash > 0 ? '#ffffff' : null);
-    Spr.drawAnim(c, this.set, this.anim, this.animT, (o.x != null ? o.x : this.x) - cx, y + (o.dy || 0), o.facing || this.facing, { flash, alpha: (o.alpha != null ? o.alpha : this.alpha), scale: o.scale != null ? o.scale : (this.d.sc || undefined), rot: o.rot });
     if (this.type === 'beaver' && this.state === 'squirt' && this.st > 0.1 && this.dieT == null) this.drawJet(c, cx, y);
+    Spr.drawAnim(c, this.set, this.anim, this.animT, (o.x != null ? o.x : this.x) - cx, y + (o.dy || 0), o.facing || this.facing, { flash, alpha: (o.alpha != null ? o.alpha : this.alpha), scale: o.scale != null ? o.scale : (this.d.sc || undefined), rot: o.rot });
   }
 };
 

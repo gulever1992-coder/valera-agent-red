@@ -248,6 +248,7 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
       try { Music.play('alarm'); } catch (e) {}
     }
     reset() {
+      if (this.dead && this.cpScore != null) { this.score = this.cpScore; this.stats.secrets = this.cpSec; this.badgeGot = Object.assign({}, this.cpBadge); } this.cpScore = this.score; this.cpSec = this.stats.secrets; this.cpBadge = Object.assign({}, this.badgeGot);   // очки фиксируются на начале этапа
       const S = this.S = L8.STAGES[this.stage], bg = D()._bg[S.bg];
       this.panW = bg.w / 2; this.exitT = 0; this.endT = 0; this.cam = 0; this.t = 0; this.done = false; this.dead = 0; this.fadeIn = 0.6;
       this.pl = { x: 320, hp: 100, ammo: 30, res: 180, vog: 3, vest: 0, inv: 0, st: 'idle', stT: 0, dir: 1, fireT: 0, fireAnim: 0, rollCd: 0, reload: 0, stashT: 0, moving: false, stepT: 0 };

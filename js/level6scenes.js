@@ -15,11 +15,12 @@ L6.sceneDraw = function (level, run, extra) {
     for (const e of run.world.enemies) if (e.x - cx > -160 && e.x - cx < W + 160) e.draw(c, cx, 0);
     for (const f of run.fx) f.draw(c, cx);
     run.player.draw(c, cx, 0);
+    run.drawLayerFront(c, cx);
     c.save(); c.translate(-cx, 0); FX.draw(c); c.restore();
     if (extra && extra.draw) extra.draw(c, cx);
     G.drawBubbles(c, cx, 0);
     Scene.drawDialog(c);
-    if (st.title) { c.globalAlpha = Math.min(1, st.title.k); Art.R(c, 0, 130, W, 70, 'rgba(0,0,0,0.72)'); G.text(st.title.a, W / 2, 140, { align: 'center', color: '#ffd84a' }); G.text(st.title.b, W / 2, 158, { align: 'center', size: 16, outline: true }); G.text(st.title.c, W / 2, 182, { align: 'center', color: '#c8d0d8' }); c.globalAlpha = 1; }
+    if (st.title) G.levelCard(c, st.title.k, st.title.a, st.title.b, st.title.c);
     if (st.flash > 0) { c.fillStyle = `rgba(255,255,255,${st.flash})`; c.fillRect(0, 0, W, H); }
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
@@ -114,14 +115,14 @@ L6.sceneBossIntro = function (level) {
   level.drawScene = c => {
     ar.draw(c);
     Scene.drawDialog(c);
-    if (st.title > 0) { c.globalAlpha = Math.min(1, st.title); Art.R(c, 0, 130, W, 70, 'rgba(0,0,0,0.75)'); G.text('БОСС', W / 2, 140, { align: 'center', color: '#ff6a4a' }); G.text('ВАНДЕЛОРД', W / 2, 158, { align: 'center', size: 16, outline: true, color: '#d8a0ff' }); G.text('Грибной некромант', W / 2, 182, { align: 'center', color: '#c8d0d8' }); c.globalAlpha = 1; }
+    G.levelCard(c, st.title, 'БОСС', 'ВАНДЕЛОРД', 'Грибной некромант', { ac: '#ff6a4a', bc: '#d8a0ff' });
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
   level.updateScene = dt => { b.animT += dt; b.t += dt; pl.animT += dt; FX.update(dt); G.updateBubbles(dt); };
   return function* () {
     Music.play('boss');
     b.state = 'wait'; b.play('stroke'); b.facing = -1;
-    pl.x = L6.ARENA_X + 120; pl.facing = 1; pl.setAnim('stand'); pl.forcePose = null;
+    pl.x = L6.arenaMark('hero').x || L6.ARENA_X + 120; pl.facing = 1; pl.setAnim('stand'); pl.forcePose = null;
     st.fade = 1; yield* Scene.tween(0.8, k => { st.fade = 1 - k; });
     yield 0.5;
     yield* Scene.say('valera', 'Не нужно было догадываться: раз есть грибы, значит есть Ванделорд.', pl);
@@ -140,6 +141,26 @@ L6.sceneBossIntro = function (level) {
 };
 
 // ---------- 5. финал: Вова-мухомор и вертолёт ----------
+// спецназ в вертолёте (Flow, tools/p6/build_heli.py): небо, бегущий лес, вертолёт, лопасти (4 кадра), крупный план с говорящими головами
+L6.drawHeli = (c, st) => {
+  const I = L6.img, t = st.ht || 0, strip = (im, sp, y, s) => { if (!im) return; const w = im.width / 2 * s, h = im.height / 2 * s, off = t * sp;
+    for (let i = Math.floor(off / w); i * w - off < W; i++) { const x = i * w - off; c.save(); if (i % 2) { c.translate(x + w, 0); c.scale(-1, 1); } else c.translate(x, 0); c.drawImage(im, 0, y, w + 0.5, h); c.restore(); } };
+  if (I.heli_sky) c.drawImage(I.heli_sky, -20 - Math.min(20, t * 2), -12, W + 40, 382);
+  if (st.shot === 1) {
+    strip(I.heli_forest, 190, 222, 1);
+    const im = st.talk && Math.sin(t * 13) > -0.45 ? I['heli_m' + st.talk] || I.heli_m : I.heli_m, z = 1.07 + Math.min(0.04, t * 0.005), bx = Math.sin(t * 2.1) * 2 + Math.sin(t * 31) * 0.4, by = Math.sin(t * 1.5) * 3 + Math.sin(t * 37) * 0.5;
+    if (im) c.drawImage(im, W / 2 - W / 2 * z + bx, by - 4, W * z, W * z * im.height / im.width);
+    if ((t * 18 | 0) % 2) { c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(0, 0, W, H); }   // тень лопастей
+    return;
+  }
+  const q = st.shot === 2 ? t - (st.ht2 || 0) : t, s = 1.02, x = st.shot === 2 ? -14 - q * 40 : -190 + U.easeOut(Math.min(1, q / 2.6)) * 178, y = 4 + Math.sin(t * 1.7) * 5 + Math.sin(t * 29) * 0.4 - (st.shot === 2 ? q * q * 14 : 0);
+  strip(I.heli_forest, 120, 214, 0.8);
+  c.save(); c.translate(x, y); c.rotate(0.015 + Math.sin(t * 1.1) * 0.006); c.scale(s, s);
+  if (I.heli_w) c.drawImage(I.heli_w, 0, 0, W, W * I.heli_w.height / I.heli_w.width);
+  const R = I.heli_rotor; if (R) { const n = t * 26, f = Math.floor(n) % 4, ga = c.globalAlpha, dr = (i, a) => { c.globalAlpha = a; c.drawImage(R, 0, i * 148, 1280, 148, 0.5, 36 - 37, W, 74); }; dr((f + 3) % 4, 0.3); dr((f + 2) % 4, 0.15); dr(f, 0.85); c.globalAlpha = ga; }
+  c.restore();
+  strip(I.heli_forest, 420, 292, 1.5);
+};
 L6.sceneFinale = function (level) {
   const ar = level.arena, b = ar.boss, pl = ar.player;
   const st = level.sc = { fade: 0, heli: 0, poof: 0 };
@@ -151,7 +172,7 @@ L6.sceneFinale = function (level) {
     if (st.heli > 0) {
       c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
       c.globalAlpha = Math.min(1, st.heli);
-      if (L6.img.heli) c.drawImage(L6.img.heli, 0, 0, W, H);
+      L6.drawHeli(c, st);
       c.globalAlpha = 1;
       Scene.drawDialog(c);
     } else {
@@ -167,7 +188,7 @@ L6.sceneFinale = function (level) {
     }
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
-  level.updateScene = dt => { b.animT += dt; pl.animT += dt; vova.update(dt); wiz.update(dt); if (poofT >= 0) poofT += dt; FX.update(dt); G.updateBubbles(dt); };
+  level.updateScene = dt => { if (st.heli) st.ht += dt; b.animT += dt; pl.animT += dt; vova.update(dt); wiz.update(dt); if (poofT >= 0) poofT += dt; FX.update(dt); G.updateBubbles(dt); };
   return function* () {
     Music.play('city');
     b.state = 'down'; b.play('ko'); pl.forcePose = null; pl.setAnim('stand'); pl.hasWand = true; ar.hint = null; ar.hintA = 0; ar.hintT = 0;
@@ -211,11 +232,14 @@ L6.sceneFinale = function (level) {
     yield* Scene.say('valera', 'Ни Вовы, ни палочки... Зато задница цела. Почти.', pl);
     yield* Scene.tween(0.7, k => { st.fade = k; });
     yield 0.3;
-    st.heli = 1; st.fade = 1;
+    st.heli = 1; st.fade = 1; st.ht = 0; st.shot = 0;
     yield* Scene.tween(0.8, k => { st.fade = 1 - k; });
-    yield* Scene.say('commando', 'Ха-ха! Он остался один!', null);
-    yield* Scene.say('commando2', 'Всё идёт по нашему плану!', null);
-    yield 0.6;
+    yield 2.2;   // общий план: вертолёт летит над осенним лесом
+    yield* Scene.tween(0.25, k => { st.fade = k; }); st.shot = 1; yield* Scene.tween(0.25, k => { st.fade = 1 - k; });
+    st.talk = 'a'; yield* Scene.say('commando', 'Ха-ха! Он остался один!', null);
+    st.talk = 'b'; yield* Scene.say('commando2', 'Всё идёт по нашему плану!', null);
+    st.talk = null; yield 0.6;
+    yield* Scene.tween(0.25, k => { st.fade = k; }); st.shot = 2; st.ht2 = st.ht; yield* Scene.tween(0.25, k => { st.fade = 1 - k; }); yield 1.2;
     yield* Scene.tween(0.8, k => { st.fade = k; });
   };
 };
@@ -229,6 +253,7 @@ L6.Level = class {
   }
   start(opts = {}) {
     G.portraits.valera = G.portraits.valera6 || G.portraits.valera;
+    if (opts.at != null) { this.grown = opts.at > L6.EAT_X; this.wand = opts.at > L6.WIZ_X; this.startX = opts.at; this.startRun(); return; }   // ?l6&at=X — «Играть отсюда» из редактора
     if (opts.boss || opts.wand || opts.grown || opts.dunes) { this.grown = true; this.wand = !!(opts.boss || opts.wand || opts.dunes); this.startX = opts.boss ? L6.ARENA_X - 80 : opts.dunes ? 9450 : opts.wand ? L6.WIZ_X + 120 : 1800; this.startRun(); return; }
     this.startRun(true);
   }
@@ -250,7 +275,7 @@ L6.Level = class {
   }
   restartBoss() {
     const run = this.run;
-    const pl = new L6.Player(L6.ARENA_X + 140, L6.GROUND); pl.hasWand = true;
+    const pl = new L6.Player((L6.arenaMark('hero').x || L6.ARENA_X + 120) + 20, L6.GROUND); pl.hasWand = true;
     run.player = pl;
     this.arena = new L6.Arena(this, run);
     this.arena.boss.hp = this.arena.boss.maxHp;

@@ -383,7 +383,7 @@ L3.Glob = class {
         if (hit) pl.hurt(7, this.x, wd);
       } else {
         FX.burst(this.x, this.y, 8, { colors: ['#8ce040', '#c8ff60'], speed: 90, life: 0.4 });
-        if (hit) pl.hurt(12, this.x, wd);
+        if (hit) pl.hurt(this.dmg || 12, this.x, wd);
         if (!hit && wd.acidSplat && this.kind === 'acid') wd.acidSplat(this.x);
       }
     }
@@ -470,8 +470,10 @@ L3.Run = class {
       return o;
     });
     const topOf = (type, x) => { const f = this.furn.filter(p => p.type === type && p.col).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; return f && f.col.y > L3.GROUND - 96 ? f.col.y : L3.GROUND; }; // слишком высоко для прыжка — кладём на пол
-    wd.enemies = D.bugs.map(b => new L3.Bug(b.type, b.x, b.o || {}));
-    wd.pickups = D.picks.map(p => new Game.Pickup(p.kind, p.x, p.onType ? topOf(p.onType, p.x) : L3.GROUND));
+    this.spawnFoes = () => wd.enemies = D.bugs.map(b => new L3.Bug(b.type, b.x, b.o || {}));
+    this.spawnFoes();
+    this.spawnPicks = keep => wd.pickups = D.picks.map((p, i) => keep && !keep.has(i) ? null : Object.assign(new Game.Pickup(p.kind, p.x, p.onType ? topOf(p.onType, p.x) : L3.GROUND), { src: i })).filter(Boolean);
+    this.spawnPicks();
     wd.checkpoints = D.checkpoints.map(c => Object.assign({ active: false }, c));
     this.acid = D.acid;
     this.chand = D.chand.map(c => ({ x: c.x, y: L3.CEIL + 16, state: 'hang', t: 0, vy: 0, rot: 0 }));
@@ -479,9 +481,13 @@ L3.Run = class {
     this.player = new L3.Player(level.startX || 80, L3.GROUND);
     if (level.carry3) { Object.assign(this.player.ammo3, level.carry3.ammo3); this.player.weapon = level.carry3.weapon; }
     this.respawn = { x: this.player.x };
+    // снимок на контрольной точке: очки, значки, патроны, нетронутые предметы (после смерти всё как тут)
+    this.saveCP = () => { const p = this.player; this.cpScore = wd.score; this.cpSnap = { secrets: level.stats.secrets, picks: new Set(wd.pickups.filter(k => k.src != null && !k.dead).map(k => k.src)), ammo: JSON.parse(JSON.stringify({ a: p.ammo || null, a3: p.ammo3 || null, bh: p.bottleHits || 0 })) }; };
+    this.loadCP = () => { const S = this.cpSnap; wd.score = level.score = this.cpScore; level.stats.secrets = S.secrets; this.spawnPicks(S.picks); return S.ammo; };
+    this.saveCP();
     wd.cam.x = U.clamp(this.player.x - 140, 0, L3.W - L3.VW);
     wd.playerAttack = (hb, dmg, atk, pl) => this.playerAttack(hb, dmg, atk, pl);
-    wd.acidSplat = x => { this.acid.push({ x1: x - 30, x2: x + 30, temp: 6, fr: 0 }); Sound.play('steam'); };
+    wd.acidSplat = x => { this.acid.push({ x1: x - 24, x2: x + 24, temp: 3.5, fr: 0 }); Sound.play('steam'); };
     wd.dichlorvos = () => this.dichlorvos();
     this.fade = 1; this.hint = null; this.hintA = 0; this.quipT = 15; this.roomIdx = -1; this.roomT = 0; this.done = false;
   }
@@ -555,7 +561,7 @@ L3.Run = class {
       }
     }
     // чекпоинты
-    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L3.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
+    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; this.saveCP(); Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L3.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
     // комната
     const ri = this.roomAt(pl.x);
     if (ri !== this.roomIdx && ri >= 0) { this.roomIdx = ri; this.roomT = 2.2; }
@@ -575,10 +581,10 @@ L3.Run = class {
     if (this.respawning) {
       this.fade = Math.min(1, this.fade + dt * 2.5);
       if (this.fade >= 1) {
-        this.respawning = false; this.level.stats.deaths++;
+        this.respawning = false; this.level.stats.deaths++; const am = this.loadCP();   // всё как на контрольной точке
         const np = new L3.Player(this.respawn.x, L3.GROUND);
-        np.ammo3 = Object.assign({}, pl.ammo3); np.ammo3.chalk = Math.max(np.ammo3.chalk, 10); np.ammo3.swatter = Math.max(np.ammo3.swatter, 40); np.weapon = pl.weapon;
-        this.player = np; wd.globs = []; wd.cam.x = U.clamp(np.x - 140, 0, L3.W - L3.VW);
+        np.ammo3 = Object.assign({}, am.a3); np.ammo3.chalk = Math.max(np.ammo3.chalk, 10); np.ammo3.swatter = Math.max(np.ammo3.swatter, 40); np.weapon = pl.weapon;
+        this.player = np; wd.globs = []; this.spawnFoes(); wd.cam.x = U.clamp(np.x - 140, 0, L3.W - L3.VW);
         G.say(np, U.choice(['Меня так просто не вывести!', 'Ещё раз!']), 1.5);
       }
     }
@@ -848,7 +854,7 @@ L3.Arena = class {
     wd.addScore = n => { wd.score += n; level.score = wd.score; };
     wd.clouds = []; wd.globs = []; wd.floorY = L3.AG; wd.ceilY = -60;
     wd.addPlat({ x: -40, y: L3.AG, w: L3.AVW + 80, h: 60, oneway: false, look: 'none' });
-    this.boss = new L3.Boss5(); this.player = null; this.fighting = false; this.t = 0;
+    this.boss = L3.RoachBoss ? new L3.RoachBoss() : new L3.Boss5(); this.player = null; this.fighting = false; this.t = 0;
     this.smoke = []; this.acid = []; this.beam = null; this.dropT = 5; this.sinkK = 0; this.dying = null; this.pending = null; this.splats = [];
     wd.playerAttack = (hb, dmg) => this.hitBoss(hb, dmg);
     wd.acidSplat = x => this.addAcid(x, 30, 6);
@@ -1229,7 +1235,7 @@ L3.sceneFlush = function (level) {
     // водоворот: таракана крутит и смывает
     ar.flushing = true; Sound.play('splash'); Sound.play('steam');
     G.say(head, 'Не-е-ет! Только не в канализаци-и-и...', 1.4, { shout: true });
-    yield* Scene.tween(1.4, k => {
+    yield* Scene.tween(2.4, k => {   // 2.4 с: кадры смыва s5-s8 (l3fight.sinkFrame)
       ar.sinkK = U.lerp(0.5, 1, k); ar.spin = Math.sin(k * 30) * 0.3 * (1 - k) + k * 6;
       if (Math.random() < 0.8) FX.spawn({ x: L3.BCX + U.rand(-34, 34), y: L3.AG - 96, vx: U.rand(-80, 80), vy: U.rand(-200, -60), grav: 500, life: 0.8, color: U.choice(['#bfe8ff', '#ffffff', '#8cc8f0']), size: 3 });
     });

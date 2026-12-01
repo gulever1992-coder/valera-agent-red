@@ -2,6 +2,23 @@
 // ============ УРОВЕНЬ 6: мир, режим прохождения ============
 // платформы-холмы: [кадр plat6, доля высоты от верха до поверхности, ширина поверхности]
 const PLATDEF = { hill: [0, 0.26, 0.8], moss: [1, 0.3, 0.72], log: [2, 0.38, 0.86], log2: [3, 0.42, 0.86], stump: [4, 0.14, 0.62], boulder: [5, 0.26, 0.7], dune: [6, 0.36, 0.7], drift: [7, 0.35, 0.8], slab: [8, 0.32, 0.8], plank: [9, 0.2, 0.9], island: [10, 0.4, 0.7] };
+// дюны dn1..dn8 — отдельный лист dune6 (tools/p6/build_dune6.py); p.flip — зеркально
+if (window.L6DUNES) L6DUNES.forEach((d, i) => { PLATDEF['dn' + (i + 1)] = [i, d[0], d[1]]; });
+L6.platSheet = n => /^dn\d/.test(n) ? 'dune6' : 'plat6';
+// фон-декор: номер кадра >= 100 — дюна из dune6
+L6.scenArt = fr => fr >= 100 && window.L6DUNES ? ['dune6', fr - 100] : ['plat6', fr];
+// старая растянутая «дюна» -> новая той же высоты (без растяжения)
+L6.newDunes = D => {
+  if (!window.L6DUNES) return;
+  const O = Spr.frame('plat6', 6), oh = O ? O[3] / 2 : 60, od = PLATDEF.dune, big = [2, 7, 5, 8, 3, 1], low = [6, 4, 3, 6, 4]; let a = 0, b = 0;
+  for (const p of D.plats) if (p.name === 'dune') {
+    const n = (p.sy || 1) >= 1.5 ? big[a++ % big.length] : low[b++ % low.length], f = Spr.frame('dune6', n - 1); if (!f) continue;
+    const s = oh * (p.sy || 1) * (1 - od[1]) / (f[3] / 2 * (1 - PLATDEF['dn' + n][1]));
+    p.name = 'dn' + n; p.sx = p.sy = +s.toFixed(3);
+  }
+  for (const q of D.scen || []) if (q.fr === 6) { const n = [6, 4, 3][Math.round(q.x) % 3], f = Spr.frame('dune6', n - 1); if (f && O) { q.s = +((q.s || 1) * O[2] / f[2]).toFixed(3); q.fr = 99 + n; } }
+};
+if (window.L6HD && L6HD.plat6) for (const k in PLATDEF) { const d = !/^dn\d/.test(k) && L6HD.plat6[PLATDEF[k][0]]; if (d) PLATDEF[k] = [PLATDEF[k][0], d[0], d[1]]; }   // площадки HD-арта (tools/p6/hd_build.py)
 const DECO = { mush: 0, fern: 1, cattail: 2, sign: 3, camp: 4, tire: 5, bones: 6, birch: 7 };
 L6.EAT_X = 1900;
 L6.WIZ_X = 7000;
@@ -19,6 +36,7 @@ L6.zoneW = function (x) {
   return w;
 };
 
+L6.LAYOUT_KEYS = ['plats', 'props', 'foes', 'pickups', 'checkpoints', 'scen', 'lms', 'arenaMarks'];   // arenaMarks — бой с боссом: место босса (и его здоровье) и героя
 L6.build = function () {
   const D = { plats: [], props: [], foes: [], pickups: [], checkpoints: [], hints: [], clouds: [] };
   const G0 = L6.GROUND;
@@ -87,6 +105,11 @@ L6.build = function () {
   D.hints.push({ x: 2000, w: 500, text: 'Бей кулаками {punch}. Вороны пикируют — уворачивайся!' });
   D.hints.push({ x: 4700, w: 300, text: 'Бобёр бьёт хвостом, а струю пускает назад — не стой за ним!' });
   D.hints.push({ x: 9400, w: 500, text: 'Дюны. Где-то здесь логово Ванделорда. Впереди — мост.' });
+  D.arenaMarks = [{ id: 'boss', x: L6.ARENA_X + 440, hp: 350 }, { id: 'hero', x: L6.ARENA_X + 120 }];
+  // раскладка из редактора (?edit6 -> js/l6_layout.js) заменяет расстановку по умолчанию
+  if (window.L6LAYOUT) { const LX = JSON.parse(JSON.stringify(window.L6LAYOUT)); for (const k of L6.LAYOUT_KEYS) if (Array.isArray(LX[k])) D[k] = LX[k]; }
+  L6.newDunes(D);
+  L6.arenaMark = id => D.arenaMarks.find(m => m.id === id) || {};
   return D;
 };
 
@@ -103,20 +126,39 @@ L6.GrowPick = class extends Game.Pickup {
 
 // ориентиры lm6 (большие цельные объекты, как здания в ур.2): кадр -> опорная площадка (доля высоты сверху, доля ширины)
 const LMDEF = { 4: [0.4, 0.5], 5: [0.36, 0.8], 7: [0.4, 0.7], 10: [0.1, 0.5], 11: [0.3, 0.9], 12: [0.3, 0.75], 13: [0.2, 0.5], 14: [0.08, 0.6], 16: [0.28, 0.7], 17: [0.3, 0.6] };
+if (window.L6HD && L6HD.lm6) for (const k in LMDEF) if (L6HD.lm6[k]) LMDEF[k] = L6HD.lm6[k];
 const LMPOOL = { forest: [0, 1, 2, 3, 1, 2, 5, 0, 3, 1], bog: [6, 7, 8, 9, 10, 11, 6, 9, 7], dunes: [12, 14, 15, 17, 12, 15, 14, 17] };
 L6.SINK = 12;   // насколько основания объектов утоплены в землю (иначе «висят»)
 L6.FRONT = { log: 1, log2: 1 };   // коряги (drift) — позади персонажей   // брёвна и коряги — перед персонажами, стоящими на земле
 // персонажи, стоящие НА таком бревне, перерисовываются поверх него
-L6.drawFront = (c, plats, cx, actors) => { let any = false; for (const p of plats) if (L6.FRONT[p.name] && p.x - cx > -300 && p.x - cx < W + 300) { L6.drawPlat(c, p, cx); any = true; }
+L6.FRONT_Z = 100;   // слой «перед героем» из редактора (o.z)
+L6.isFront = p => L6.FRONT[p.name] && p.z == null;   // брёвна без выбранного слоя: перед стоящими на земле
+L6.drawFront = (c, plats, cx, actors) => { let any = false; for (const p of plats) if (L6.isFront(p) && p.x - cx > -300 && p.x - cx < W + 300) { L6.drawPlat(c, p, cx); any = true; }
   if (!any) return;
   for (const a of actors) { if (!a) continue;
-    const pl = plats.find(p => L6.FRONT[p.name] && Math.abs(a.x - p.x) < p.sw / 2 + 20);
+    const pl = plats.find(p => L6.isFront(p) && Math.abs(a.x - p.x) < p.sw / 2 + 20);
     if (a.force || (pl && a.y < L6.GROUND - 6)) { a.redraw(); continue; }
     if (pl) { c.save(); c.beginPath(); c.rect(-50, -400, W + 100, pl.top + 4 + 400); c.clip(); a.redraw(); c.restore(); } } };   // стоит за бревном: видно всё выше бревна
-L6.drawPlat = (c, p, cx) => { c.save(); c.translate(Math.round(p.x - cx), L6.GROUND + 2 + L6.SINK); c.scale(p.sx || 1, p.sy || 1); Spr.draw(c, 'plat6', p.fr, 0, 0, 1); c.restore(); };
+L6.drawPlat = (c, p, cx) => { c.save(); c.translate(Math.round(p.x - cx), L6.GROUND + 2 + L6.SINK); c.scale((p.flip ? -1 : 1) * (p.sx || 1), p.sy || 1); Spr.draw(c, L6.platSheet(p.name), p.fr, 0, 0, 1); c.restore(); };
 L6.GATES = [{ x: 3050, tree: 0, wall: 3 }, { x: 7550, tree: 0, wall: 3 }, { x: 12650, tree: 15, wall: 14 }];
 
 // ---------- режим прохождения ----------
+L6.PHASE = id => id === 'dunes' && window.L6HD && L6HD.dunesLow ? L6HD.dunesLow - (L6.ZONES[3].x0 * 0.36 + W / 2 * 0.64) - 30 : 0;   // граница лес-дюны попадает на низкое место слоя дюн, роща не режется
+L6.midSeam = function (i, A, B, u, R, base) {
+  const S = L6._seams || (L6._seams = {}); if (S[i] !== undefined) return S[i];
+  const ia = L6.img[A], ib = L6.img[B]; if (!ia || !ib) return null;
+  try {
+    const h = Math.round(Math.max(ia.height, ib.height) / 2), n = R * 2, y0 = base - h;
+    const px = (im, ph) => { const cv = document.createElement('canvas'); cv.width = n; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true }), tw = im.width / 2, th = im.height / 2;
+      let o = -((((u + ph - R) % tw) + tw) % tw); for (; o < n; o += tw) x.drawImage(im, o, h - th, tw, th); return x.getImageData(0, 0, n, h).data; };
+    const a = px(ia, L6.PHASE(A)), b = px(ib, L6.PHASE(B)), d = new Float32Array(n * h), c = new Float64Array(n * h);
+    for (let k = 0; k < n * h; k++) { const q = k * 4, aa = a[q + 3] / 255, ba = b[q + 3] / 255; let e = Math.abs(aa - ba) * 420; for (let t = 0; t < 3; t++) e += Math.abs(a[q + t] * aa - b[q + t] * ba); d[k] = e + Math.abs(k % n - R) * 0.05; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < n; x++) { let m = 0; if (y) { m = 1e15; for (let t = -2; t <= 2; t++) { const xx = x + t; if (xx >= 0 && xx < n) m = Math.min(m, c[(y - 1) * n + xx] + Math.abs(t) * 3); } } c[y * n + x] = d[y * n + x] + m; }
+    let x = 0; for (let q = 1; q < n; q++) if (c[(h - 1) * n + q] < c[(h - 1) * n + x]) x = q;
+    const out = new Array(h); for (let y = h - 1; y >= 0; y--) { out[y] = x - R; if (y) { let bx = x, bm = 1e15; for (let t = -2; t <= 2; t++) { const xx = x + t; if (xx >= 0 && xx < n) { const v = c[(y - 1) * n + xx] + Math.abs(t) * 3; if (v < bm) { bm = v; bx = xx; } } } x = bx; } }
+    return S[i] = { x: out, y0 };
+  } catch (e) { return S[i] = null; }
+};
 L6.Run = class {
   constructor(level) {
     this.level = level;
@@ -133,12 +175,13 @@ L6.Run = class {
     this.props = D.props; this.fx = []; this.spells = []; this.shots = []; this.clouds = [];
     // платформы
     this.platSpr = D.plats.map(p => {
-      const def = PLATDEF[p.name], f = Spr.frame('plat6', def[0]); const w = f ? f[2] / 2 : 100, h = f ? f[3] / 2 : 40;
+      const def = PLATDEF[p.name], f = Spr.frame(L6.platSheet(p.name), def[0]); const w = f ? f[2] / 2 : 100, h = f ? f[3] / 2 : 40;
       const top = L6.GROUND + L6.SINK - h * p.sy * (1 - def[1]), sw = w * p.sx * def[2];
       wd.addPlat({ x: p.x - sw / 2, y: top, w: sw, h: 8, oneway: true, look: 'none' });
       return Object.assign({}, p, { fr: def[0], top, w, h, sw });
     });
     this.lms = D.lms;
+    for (let i = 0; i < L6.ZONES.length - 1; i++) L6.midSeam(i, L6.ZONES[i].id, L6.ZONES[i + 1].id, L6.ZONES[i].x1 * 0.36 + W / 2 * 0.64, 330, L6.GROUND + 3);   // линии границ зон считаем при загрузке, чтобы не было рывка в беге
     { const rf = U.seeded(91); this.fgs = []; let fx = 150;
       for (; fx < L6.ARENA_X; fx += rf.int(260, 440)) {
         const dn = L6.zoneW(fx).dunes > 0.5, r = rf();
@@ -146,7 +189,7 @@ L6.Run = class {
         if (r < 0.2) this.fgs.push({ fr: 2, x: fx, s: rf.range(0.8, 1.2), top: true, dy: 0 });
         else this.fgs.push({ fr: rf.pick([0, 1, 4, 5, 6, 7, 4]), x: fx, s: rf.range(0.85, 1.35), dy: rf.int(34, 70) });
       } }
-    D.foes = D.foes.filter(f => (f.o && f.o.at) || !L6.GATES.some(g => f.x > g.x - 180 && f.x < g.x + 450));
+    if (!window.L6LAYOUT) D.foes = D.foes.filter(f => (f.o && f.o.at) || !L6.GATES.some(g => f.x > g.x - 180 && f.x < g.x + 450));   // в раскладке редактора враги стоят как поставил владелец
     const GY = L6.GROUND + 3;
     for (const m of this.lms) { const d = LMDEF[m.fr], f = Spr.frame('lm6', m.fr); if (!d || !f) continue; const w = f[2] / 2 * m.s, h = f[3] / 2 * m.s; wd.addPlat({ x: m.x - w * d[1] / 2, y: GY + L6.SINK - h * (1 - d[0]), w: w * d[1], h: 8, oneway: true, look: 'none' }); }
     // «ворота»: огромное дерево + высокая стена-ствол. Надо залезть по веткам до кроны, перепрыгнуть на стену и спрыгнуть вниз
@@ -161,13 +204,15 @@ L6.Run = class {
       wd.addPlat({ x: wx + T6.wallPlat[0], y: GY - T6.wallPlat[1], w: T6.wallPlat[2], h: 8, oneway: true, look: 'none' });          // верх кроны
       this.gateSpr.push({ g, wx });
     }
-    wd.enemies = D.foes.map(fd => {
+    this.spawnFoes = () => wd.enemies = D.foes.filter(f => L6.editing || f.x < L6.ARENA_X).map(fd => {   // враги с x в зоне боя появляются в самом бою (L6.Arena)
       const o = Object.assign({}, fd.o);
       if (o.at) { o.y = o.at.y; o.x1 = o.at.x - o.at.w * 0.4; o.x2 = o.at.x + o.at.w * 0.4; o.perch = true; o.baseOnPlat = o.at.y; delete o.at; }
       if (o.plat) { const pl = this.platSpr.reduce((b, p) => (!b || Math.abs(p.x - fd.x) < Math.abs(b.x - fd.x)) && p.name === o.plat ? p : b, null); if (pl) { o.y = pl.top; o.x1 = fd.x - pl.sw * 0.4; o.x2 = fd.x + pl.sw * 0.4; o.perch = true; o.baseOnPlat = pl.top; } delete o.plat; }
       return new L6.Foe(fd.type, fd.x, o);
     });
-    wd.pickups = D.pickups.map(p => { const k = p.kind === 'growshroom' ? new L6.GrowPick(p.x, 0) : new Game.Pickup(p.kind, p.x, p.y || 0); k.falling = true; return k; });
+    this.spawnFoes();
+    this.spawnPicks = keep => wd.pickups = D.pickups.map((p, i) => { if (keep && !keep.has(i)) return null; const k = p.kind === 'growshroom' ? new L6.GrowPick(p.x, 0) : new Game.Pickup(p.kind, p.x, p.y || 0); k.falling = true; k.src = i; return k; }).filter(Boolean);
+    this.spawnPicks();
     wd.checkpoints = D.checkpoints.map(c => Object.assign({ active: false, y: L6.GROUND }, c));
     this.hints = D.hints.map(h => Object.assign({ shown: 0 }, h));
     this.player = new L6.Player(level.startX || 90, L6.GROUND);
@@ -175,6 +220,10 @@ L6.Run = class {
     if (level.wand) this.player.hasWand = true;
     if (level.hp) this.player.hp = level.hp;
     this.respawn = { x: this.player.x };
+    // снимок на контрольной точке: очки, значки, патроны, нетронутые предметы (после смерти всё как тут)
+    this.saveCP = () => { const p = this.player; this.cpScore = wd.score; this.cpSnap = { secrets: level.stats.secrets, picks: new Set(wd.pickups.filter(k => k.src != null && !k.dead).map(k => k.src)), ammo: JSON.parse(JSON.stringify({ a: p.ammo || null, a3: p.ammo3 || null, bh: p.bottleHits || 0 })) }; };
+    this.loadCP = () => { const S = this.cpSnap; wd.score = level.score = this.cpScore; level.stats.secrets = S.secrets; this.spawnPicks(S.picks); return S.ammo; };
+    this.saveCP();
     wd.cam.x = U.clamp(this.player.x - 200, 0, L6.W - W);
     this.fade = 1; this.hint = null; this.hintA = 0; this.quipT = 22; this.done = false; this.eatDone = !!level.grown; this.wizDone = !!level.wand; this.t = 0;
     this.eatProp = this.eatDone ? null : { x: L6.EAT_X }; this.wizProp = { x: L6.WIZ_X, fr: this.wizDone ? 1 : 0 };
@@ -248,7 +297,7 @@ L6.Run = class {
       if (cl.t < cl.life && Math.abs(pl.x - cl.x) < cl.r && Math.abs(pl.y - 36 * pl.sc - cl.y) < 46 * pl.sc) { cl.dmgT = (cl.dmgT || 0) - dt; if (cl.dmgT <= 0) { cl.dmgT = 0.5; pl.hurt(4, cl.x, wd); } }
     }
     this.clouds = this.clouds.filter(cl => cl.t < cl.life);
-    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L6.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
+    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; this.saveCP(); Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L6.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
     let hint = null;
     for (const h of this.hints) if (!h.done && pl.x > h.x && pl.x < h.x + h.w) { hint = h; h.shown += dt; if (h.shown > 6) h.done = true; }
     if (hint) { this.hint = hint; this.hintA = Math.min(1, this.hintA + dt * 4); } else this.hintA = Math.max(0, this.hintA - dt * 3);
@@ -264,10 +313,10 @@ L6.Run = class {
     if (this.respawning) {
       this.fade = Math.min(1, this.fade + dt * 2.5);
       if (this.fade >= 1) {
-        this.respawning = false; this.level.stats.deaths++;
+        this.respawning = false; this.level.stats.deaths++; this.loadCP();   // всё как на контрольной точке
         const np = new L6.Player(this.respawn.x, L6.GROUND);
         np.sc = 1; np.scT = 1; np.hasWand = pl.hasWand;
-        this.player = np; this.shots = []; this.clouds = []; this.spells = [];
+        this.player = np; this.shots = []; this.clouds = []; this.spells = []; this.spawnFoes(); // враги заново
         wd.cam.x = U.clamp(np.x - 200, 0, L6.W - W);
         G.say(np, U.choice(['Так, ещё разок!', 'Я не сдамся!', 'Вова ждёт!']), 1.5);
       }
@@ -309,6 +358,21 @@ L6.Run = class {
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(oc, 0, 0); c.restore();
     }
   }
+  // граница двух средних планов: не растворение (деревья двоились призраками), а жёсткий разрез по линии наименьшей разницы — обходит стволы и кроны.
+  // Граница едет с тем же параллаксом, что и слои, поэтому линия считается один раз на границу.
+  cutMid(c, camX, p, midOf, base) {
+    const Zs = L6.ZONES, I = L6.img, R = 330;
+    for (let i = 0; i < Zs.length - 1; i++) {
+      const bx = Zs[i].x1, sb = (bx - camX - W / 2) * p + W / 2;
+      if (sb < -R || sb > W + R) continue;
+      const A = Zs[i].id, B = Zs[i + 1].id, u = bx * p + W / 2 * (1 - p), seam = L6.midSeam(i, A, B, u, R, base);
+      if (!seam) return false;
+      const side = (id, left) => { c.save(); c.beginPath(); const far = left ? -10 : W + 10, pts = seam.x, y0 = seam.y0;
+        c.moveTo(far, -900); c.lineTo(sb + pts[0], -900); for (let y = 0; y < pts.length; y++) c.lineTo(sb + pts[y], y0 + y); c.lineTo(sb + pts[pts.length - 1], 900); c.lineTo(far, 900); c.closePath(); c.clip(); midOf(id)(c); c.restore(); };
+      side(B, false); side(A, true); return true;
+    }
+    return false;
+  }
   drawBackdrop(c, camX) {
     const I = L6.img, GRD = L6.GROUND, gy = GRD - 5;
     const cu = this.camUp || 0;
@@ -316,10 +380,16 @@ L6.Run = class {
     const lay = (f, fn) => { c.save(); c.translate(0, -cu * (1 - f)); fn(); c.restore(); };
     const top = im => { if (!im) return '#000'; if (!im._top) { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const x = cv.getContext('2d'); x.drawImage(im, 0, 0, im.width, 1, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; im._top = `rgb(${d[0]},${d[1]},${d[2]})`; } return im._top; };
     const tileOn = (cc, im, off, y, w, h) => { let x = -((off % w) + w) % w; for (; x < W; x += w) cc.drawImage(im, Math.floor(x), y, Math.ceil(w) + 1, h); };
-    // 1) небо (отдельный слой, почти неподвижен)
-    lay(0.02, () => { const im = I.sky; if (!im) return; c.fillStyle = top(im); c.fillRect(0, -cu - 10, W, cu + 12);   // небо одним широким кадром — без стыков тайлов
-      const off = camX * 0.03, n0 = Math.floor(off / 640);   // тайлы через один зеркально: края совпадают, стыка не видно
-      for (let n = n0; n * 640 - off < W; n++) { const x = Math.floor(n * 640 - off); if (n % 2) { c.save(); c.translate(x + 640, 0); c.scale(-1, 1); c.drawImage(im, 0, 0, 641, 480); c.restore(); } else c.drawImage(im, x, 0, 641, 480); } });
+    // 1) небо (отдельный слой, почти неподвижен). У зоны дюн своё дневное небо (Flow, tools/p6/build_sky_dunes.py), смена «шторкой» на границе зоны
+    const skyOf = id => cc => {
+      const sd = id === 'dunes' && I.sky_dunes && I.sky_dunes.width > 1000 ? I.sky_dunes : null;
+      if (sd) { const w = sd.width / 2, h = sd.height / 2; cc.fillStyle = top(sd); cc.fillRect(0, -cu - 10, W, cu + 12); tileOn(cc, sd, camX * 0.03, 0, w, h);   // бесшовный тайл 1:1, ниже — дымка горизонта цветом нижнего края
+        if (!sd._bot) { const cv = document.createElement('canvas'); cv.width = 1; cv.height = 1; const x = cv.getContext('2d'); x.drawImage(sd, 0, sd.height - 1, sd.width, 1, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; sd._bot = `rgb(${d[0]},${d[1]},${d[2]})`; }
+        cc.fillStyle = sd._bot; cc.fillRect(0, h - 1, W, H); return; }
+      const im = I.sky; if (!im) return; cc.fillStyle = top(im); cc.fillRect(0, -cu - 10, W, cu + 12);   // небо одним широким кадром — без стыков тайлов
+      const off = camX * 0.03, SW = 860, n0 = Math.floor(off / SW);   // тайлы через один зеркально: края совпадают, стыка не видно
+      for (let n = n0; n * SW - off < W; n++) { const x = Math.floor(n * SW - off); if (n % 2) { cc.save(); cc.translate(x + SW, 0); cc.scale(-1, 1); cc.drawImage(im, 0, 0, SW + 1, 480); cc.restore(); } else cc.drawImage(im, x, 0, SW + 1, 480); } };
+    lay(0.02, () => this.wipe(c, camX, 0.36, skyOf, 260));
     // 2) далёкий город в дымке + 3) лесистые холмы — только над лесом и болотом
     const farOf = id => id === 'dunes' ? null : cc => {
       if (I.city) { const h = I.city.height / 2, w = I.city.width / 2; cc.globalAlpha = 0.9; tileOn(cc, I.city, camX * 0.07, GRD - 40 - h, w, h); cc.globalAlpha = 1; }
@@ -328,37 +398,45 @@ L6.Run = class {
     // 4) средний план зоны (исходные слои)
     const midOf = id => cc => { const im = I[id]; if (!im) return;
       const tw = im.width / 2, th = im.height / 2, ty = gy + 8 - th;
-      tileOn(cc, im, camX * 0.36, ty, tw, th);
-      if (cu > 1) { let x = -(((camX * 0.36) % tw) + tw) % tw; const sh = im.height * 0.35;   // низ слоя продлён зеркальным отражением подлеска (без растянутых полос)
+      tileOn(cc, im, (camX * 0.36 + L6.PHASE(id)), ty, tw, th);
+      if (cu > 1) { let x = -((((camX * 0.36 + L6.PHASE(id))) % tw) + tw) % tw; const sh = im.height * 0.35;   // низ слоя продлён зеркальным отражением подлеска (без растянутых полос)
         for (; x < W; x += tw) { cc.save(); cc.translate(0, ty + th * 2 - 2); cc.scale(1, -1); cc.drawImage(im, 0, im.height - sh, im.width, sh, Math.floor(x), th - sh / 2, Math.ceil(tw) + 1, sh / 2); cc.restore(); } } };
     { const mt = gy + 8 - Math.max(...['forest', 'bog', 'dunes'].map(k => I[k] ? I[k].height / 2 : 0));   // верх самого высокого слоя
-      lay(0.07, () => this.wipe(c, camX, 0.36, midOf, 110)); }   // слои с целыми кронами (Flow/Codex) — верх не растворяется
+      lay(0.07, () => { if (!this.cutMid(c, camX, 0.36, midOf, gy + 8)) this.wipe(c, camX, 0.36, midOf, 110); }); }   // слои с целыми кронами (Flow/Codex) — верх не растворяется
     // 5) земля
-    const grOf = id => cc => { const im = I[{ forest: 'gr_forest', bog: 'gr_bog', dunes: 'gr_sand' }[id]]; if (im) tileOn(cc, im, camX, gy, 640, Math.round(im.height / 2)); };
+    const grOf = id => cc => { const n = { forest: 'gr_forest', bog: 'gr_bog', dunes: 'gr_sand' }[id], im = I[n]; if (!im) return;
+      const sf = window.L6HD && L6HD[n] ? L6HD[n].surf : 0; tileOn(cc, im, camX, Math.round(GRD - 1 - sf), im.width / 2, im.height / 2); };   // земля с живым краем: травинки выше линии хода
     this.wipe(c, camX, 1, grOf, 160);
-    c.fillStyle = '#0c0d10'; c.fillRect(0, gy + 75, W, H);
+    c.fillStyle = '#0c0d10'; c.fillRect(0, GRD + 66, W, H);
     this.grOf = grOf;
   }
   // кромка земли с неровным (травяным) верхом поверх оснований объектов — нет ровной линии и «висящих» низов
   drawGroundLip(c, camX) {
-    if (!this.grOf) return; const gy = L6.GROUND - 5;
-    c.save(); c.beginPath(); c.moveTo(0, H);
-    // точки волны на неподвижной сетке мира (шаг 4), иначе выемки «прыгают» при каждом сдвиге камеры и кромка мигает
-    for (let wx = Math.floor(camX / 4) * 4 - 4; wx <= camX + W + 8; wx += 4) { const k = wx / 4; const n = Math.sin(wx * 0.071) * 2.5 + Math.sin(wx * 0.193 + 1.3) * 2 + ((k * 7919) % 7 === 0 ? -5 : 0) + ((k * 104729) % 11 === 0 ? -3 : 0); c.lineTo(wx - camX, gy + 6 + n); }
-    c.lineTo(W + 4, H); c.closePath(); c.clip();
-    this.wipe(c, camX, 1, this.grOf, 160); c.restore();
+    if (this.grOf) this.wipe(c, camX, 1, this.grOf, 160);   // земля HD рисуется поверх оснований объектов — у неё свой травяной край
   }
+  // все объекты одним списком, отсортированы по слою; o — порядок вида: крупные, фон-декор, мелкий декор сзади, платформы, мелкий декор спереди
+  layerList() {
+    if (this._layers) return this._layers;
+    const L = [], on = (x, camX, m) => x - camX > -m && x - camX < W + m, gy = L6.GROUND + 3 + L6.SINK;
+    for (const m of this.lms) L.push({ x: m.x, plat: false, z: m.z || 0, o: 0, draw: (c, cx) => on(m.x, cx, 300) && Spr.draw(c, 'lm6', m.fr, m.x - cx, gy, 1, { scale: m.s }) });
+    for (const q of this.D.scen || []) L.push({ x: q.x, plat: false, z: q.z || 0, o: 1, draw: (c, cx) => on(q.x, cx, 300) && Spr.draw(c, ...L6.scenArt(q.fr), q.x - cx, gy, q.flip ? -1 : 1, { scale: q.s }) });
+    for (const p of this.props) L.push({ x: p.x, plat: false, z: p.z || 0, o: p.back ? 2 : 4, draw: (c, cx) => on(p.x, cx, 120) && Spr.draw(c, 'deco6', DECO[p.kind], p.x - cx, p.y + L6.SINK * 0.6, 1, { scale: p.s }) });
+    for (const p of this.platSpr) if (!L6.isFront(p)) L.push({ x: p.x, plat: true, z: p.z || 0, o: 3, draw: (c, cx) => on(p.x, cx, 300) && L6.drawPlat(c, p, cx) });
+    L.forEach((it, i) => it.i = i);
+    return this._layers = L.sort((a, b) => a.z - b.z || a.o - b.o || a.i - b.i);
+  }
+  drawLayerFront(c, camX) { for (const it of this.layerList()) if (it.z >= L6.FRONT_Z) it.draw(c, camX); }   // слой «перед героем»
   drawWorld(c, camX, o = {}) {
     this.drawBackdrop(c, camX);
-    for (const m of this.lms) if (m.x - camX > -260 && m.x - camX < W + 260) Spr.draw(c, 'lm6', m.fr, m.x - camX, L6.GROUND + 3 + L6.SINK, 1, { scale: m.s });
+    const L = this.layerList();   // объекты по слоям: z из редактора (?edit6), при равных — обычный порядок
+    for (const it of L) if (it.z < 0) it.draw(c, camX);
+    for (const it of L) if (it.z === 0 && it.o === 0) it.draw(c, camX);
     for (const gs of this.gateSpr) { const g = gs.g, T6 = window.TREE6, I = L6.img; if (g.x - camX > -300 && g.x - camX < W + 300) {
       if (I.treeT) c.drawImage(I.treeT, Math.round(g.x - camX - T6.w / 2), Math.round(L6.GROUND + 3 - T6.h), T6.w, T6.h);
       if (I.wallT) c.drawImage(I.wallT, Math.round(gs.wx - camX - T6.ww / 2), Math.round(L6.GROUND + 3 - T6.wh), T6.ww, T6.wh);
       const pf = Spr.frame('plat6', 9) || [0, 0, 160]; for (const [dx, hh, ww] of L6.HELP) Spr.draw(c, 'plat6', 9, g.x + dx + ww / 2 - camX, L6.GROUND + 3 - hh + 9, 1, { scale: ww / (pf[2] / 2) }); } }
-    for (const q of this.D.scen || []) if (q.x - camX > -300 && q.x - camX < W + 300) Spr.draw(c, 'plat6', q.fr, q.x - camX, L6.GROUND + 3 + L6.SINK, 1, { scale: q.s });   // фон-декор стоит на земле и не «едет» за камерой
-    for (const p of this.props) if (p.back && p.x - camX > -120 && p.x - camX < W + 120) Spr.draw(c, 'deco6', DECO[p.kind], p.x - camX, p.y + L6.SINK * 0.6, 1, { scale: p.s });
-    for (const p of this.platSpr) if (!L6.FRONT[p.name] && p.x - camX > -300 && p.x - camX < W + 300) L6.drawPlat(c, p, camX);
-    for (const p of this.props) if (!p.back && p.x - camX > -120 && p.x - camX < W + 120) Spr.draw(c, 'deco6', DECO[p.kind], p.x - camX, p.y + L6.SINK * 0.6, 1, { scale: p.s });
+    for (const it of L) if (it.z === 0 && it.o > 0) it.draw(c, camX);
+    for (const it of L) if (it.z > 0 && it.z < L6.FRONT_Z) it.draw(c, camX);
     this.drawGroundLip(c, camX);
     if (this.eatProp) Spr.drawC(c, 'items6', 4, this.eatProp.x - camX, L6.GROUND - 10, 0, 1.2);
     if (L6.EAT_X - camX < W + 200 && this.eatProp) for (const dx of [-22, 26]) Spr.drawC(c, 'items6', 3, this.eatProp.x + dx - camX, L6.GROUND - 8, 0, 0.9);
@@ -375,6 +453,7 @@ L6.Run = class {
     for (const f of this.fx) f.draw(c, cx);
     this.player.draw(c, cx, 0);
     L6.drawFront(c, this.platSpr, cx, [Object.assign(Object.create(null), { x: this.player.x, y: this.player.y, redraw: () => this.player.draw(c, cx, 0) }), ...wd.enemies.filter(e => !e.dead && Math.abs(e.x - cx - W / 2) < W).map(e => ({ x: e.x, y: e.y, redraw: () => e.draw(c, cx, 0) }))]);
+    this.drawLayerFront(c, cx);
     for (const s of this.shots) s.draw(c, cx);
     for (const s of this.spells) s.draw(c, cx);
     c.save(); c.translate(-cx, 0); FX.draw(c); c.restore();

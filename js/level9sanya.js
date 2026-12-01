@@ -234,7 +234,7 @@
         S(c, 'fxL9', 'spark', k.x, k.y - 14, 0.4 + Math.sin(k.t * 5) * 0.08, { add: 1 }); S(c, 'pick9', k.kind, k.x, k.y - 16 + bob, 1); }
     };
     M.drawFront = (c, P) => { const d = M.door, f = d.open ? Math.min(5, d.t / 1.4 * 6 | 0) : 0; S(c, 'gate9', 'g' + f, d.x, d.y + 2, 0.62); };
-    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (BAT.length - M.left()) + ' / ' + BAT.length, 320, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
+    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (BAT.length - M.left()) + ' / ' + BAT.length, G.VW / 2, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
     return M;
   };
 

@@ -360,6 +360,11 @@ L1.Climb = class {
     this.groups = D.galleries.map(g => new L1.Group(g, rng));
     this.player = Object.assign(new Game.Player(60, D.floorY), { crawlSpeed: 62 });
     this.respawn = { x: 60, y: D.floorY };
+    this.spawnPicks = keep => { wd.pickups = D.pickups.map((p, i) => { if (keep && !keep.has(i)) return null; const o = new Game.Pickup(p.kind, p.x, p.y); o.id = o.src = i; return o; }).filter(Boolean); this.pickedUp = new Set(D.pickups.map((p, i) => i).filter(i => keep && !keep.has(i))); };
+    // снимок на контрольной точке: очки, значки, патроны, нетронутые предметы (после смерти всё как тут)
+    this.saveCP = () => { const p = this.player; this.cpScore = wd.score; this.cpSnap = { secrets: level.stats.secrets, picks: new Set(wd.pickups.filter(k => k.src != null && !k.dead).map(k => k.src)), ammo: JSON.parse(JSON.stringify({ a: p.ammo || null, a3: p.ammo3 || null, bh: p.bottleHits || 0 })) }; };
+    this.loadCP = () => { const S = this.cpSnap; wd.score = level.score = this.cpScore; level.stats.secrets = S.secrets; this.spawnPicks(S.picks); return S.ammo; };
+    this.saveCP();
     wd.cam.y = D.worldH - H;
     this.spawnT = 3; this.gullT = 4; this.hint = null; this.hintA = 0; this.fade = 1; this.done = false; this.respawning = 0;
     wd.playerAttack = (hb, dmg, atk, pl) => this.playerAttack(hb, dmg, atk, pl);
@@ -371,7 +376,7 @@ L1.Climb = class {
     const wd = this.world, D = this.D;
     wd.enemies = D.enemies.map(e => e.type === 'rat' ? new Game.Rat(e.x, e.y, e.x1, e.x2) : e.type === 'drunk' ? new Game.Drunk(e.x, e.y, e.x1, e.x2) : null).filter(Boolean);
     if (!this.pickedUp) this.pickedUp = new Set();
-    wd.pickups = D.pickups.map((p, i) => { const o = new Game.Pickup(p.kind, p.x, p.y); o.id = i; return o; }).filter(p => !this.pickedUp.has(p.id));
+    wd.pickups = D.pickups.map((p, i) => { const o = new Game.Pickup(p.kind, p.x, p.y); o.id = o.src = i; return o; }).filter(p => !this.pickedUp.has(p.id));
   }
   playerAttack(hb, dmg, atk, pl) {
     const wd = this.world;
@@ -452,7 +457,7 @@ L1.Climb = class {
     for (const cp of wd.checkpoints) {
       if (!cp.active && Math.abs(pl.x - cp.x) < 24 && Math.abs(pl.y - cp.y) < 20 && !pl.dead) {
         wd.checkpoints.forEach(c => { if (c.y >= cp.y) c.active = true; });
-        cp.active = true; this.respawn = { x: cp.x, y: cp.y };
+        cp.active = true; this.respawn = { x: cp.x, y: cp.y }; this.saveCP();
         Sound.play('checkpoint'); FX.popText(cp.x, cp.y - 60, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c');
         pl.heal(15);
         if (Math.random() < 0.7) G.say(pl, U.choice(['Перекур!', 'Полпути... наверное.', 'Ух, высоко!']), 1.6);
@@ -519,12 +524,12 @@ L1.Climb = class {
       this.fade = Math.min(1, this.fade + dt * 2.5);
       if (this.fade >= 1) {
         this.respawning = 0;
-        this.level.stats.deaths++;
+        this.level.stats.deaths++; const am = this.loadCP().a;   // всё как на контрольной точке
         const np = Object.assign(new Game.Player(this.respawn.x, this.respawn.y), { crawlSpeed: 62 });
-        np.ammo = { nuts: Math.max(pl.ammo.nuts, 5), wrench: pl.ammo.wrench, bricks: pl.ammo.bricks }; np.weapon = pl.weapon;
+        np.ammo = { nuts: Math.max(am.nuts, 5), wrench: am.wrench, bricks: am.bricks }; np.weapon = pl.weapon;
         this.player = np;
         wd.hazards = []; wd.warnings = []; this.spawnT = 3;
-        wd.enemies = wd.enemies.filter(e => e.kind !== 'gull');
+        wd.enemies = this.D.enemies.map(e => e.type === 'rat' ? new Game.Rat(e.x, e.y, e.x1, e.x2) : e.type === 'drunk' ? new Game.Drunk(e.x, e.y, e.x1, e.x2) : null).filter(Boolean); // враги заново на исходных местах
         wd.cam.y = U.clamp(np.y - H * 0.6, 0, D.worldH - H);
         G.say(np, U.choice(['Так, ещё раз!', 'Я живучий!', 'Не дождётесь!']), 1.6);
       }
@@ -847,9 +852,7 @@ L1.sceneAerial = function (level) {
       c.fillStyle = '#e8ecee'; c.fillRect(x - 2, g.y, 5, 1.5); c.fillRect(x - 5, g.y - f, 3, 1); c.fillRect(x + 3, g.y - f, 3, 1);
     }
     if (st.cap) { Art.R(c, 14, 14, G.textWidth(st.cap, 8) + 16, 20, 'rgba(0,0,0,0.6)'); G.text(st.cap, 22, 20, { color: '#e8e0c8' }); }
-    if (st.title > 0) { c.fillStyle = `rgba(0,0,0,${0.35 * st.title})`; c.fillRect(0, 0, W, H); }
-    G.bigTitle(c, 'ДЕНЬ ПЕРВЫЙ', st.title, { size: 32, y: H / 2 - 10 });
-    if (st.title > 0) G.text('Выборгск. Судоверфь «Севмолот»', W / 2, H / 2 + 26, { align: 'center', color: '#c8d0d8', outline: true });
+    G.levelCard(c, st.title, 'УРОВЕНЬ 1', 'ДЕНЬ ПЕРВЫЙ', 'Выборгск. Судоверфь «Севмолот»');
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
   level.updateScene = dt => {
@@ -902,7 +905,7 @@ L1.sceneIntro = function (level) {
     Scene.drawDialog(c);
     if (st.obj > 0) {
       c.globalAlpha = Math.min(1, st.obj);
-      Art.R(c, 0, 120, W, 60, 'rgba(0,0,0,0.75)');
+      G.titleBand(c, 120, 60);
       G.text('ЗАДАНИЕ', W / 2, 130, { align: 'center', color: '#ffd84a', size: 8 });
       G.text('ЗАБЕРИСЬ НА КРАН!', W / 2, 146, { align: 'center', size: 16, outline: true });
       c.globalAlpha = 1;

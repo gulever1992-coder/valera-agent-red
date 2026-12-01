@@ -29,7 +29,8 @@ L7.stage = function (level, o) {
     c.save(); c.translate(-(st.cx || 0), 0); FX.draw(c); c.restore();
     G.drawBubbles(c, st.cx || 0, 0);
     Scene.drawDialog(c);
-    if (st.title) G.bigTitle(c, st.title, st.titleK, { size: st.titleSize || 16, color: '#ffd84a', y: st.titleY || 300 });
+    if (st.title && st.title.startsWith('УРОВЕНЬ 7')) G.levelCard(c, st.titleK, 'УРОВЕНЬ 7', 'ЗАВОДОУПРАВЛЕНИЕ', '');
+    else if (st.title) G.bigTitle(c, st.title, st.titleK, { size: st.titleSize || 16, color: '#ffd84a', y: st.titleY || 300 });
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
   level.updateScene = dt => {

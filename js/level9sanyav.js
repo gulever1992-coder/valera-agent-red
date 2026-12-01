@@ -159,21 +159,21 @@
     // полоса слоя (левая или правая треть картинки Flow), повторяется по вертикали; стоит в мире у стены X и сдвигается с параллаксом k
     const band = (c, n, side, X, wS, k, cx, cy, frac = 0.36) => {
       const im = L9.img[n]; if (!im) return; const sw = im.width * frac, sx0 = side < 0 ? 0 : im.width - sw, h = im.height * wS / sw;
-      const mx = 320 + (X - (cx + 320)) * k, x = side < 0 ? mx - wS : mx; if (x > 640 || x + wS < 0) return;
+      const mx = G.VW / 2 + (X - (cx + G.VW / 2)) * k, x = side < 0 ? mx - wS : mx; if (x > G.VW || x + wS < 0) return;
       const y0 = -(((cy - M.y0) * k % h) + h) % h;
       for (let y = y0; y < 360; y += h) c.drawImage(im, sx0, 0, sw, im.height, Math.round(x), Math.floor(y), Math.round(wS), Math.ceil(h) + 1);
     };
     M.drawBack = (c, cx, cy) => {
-      c.fillStyle = '#03070a'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = '#03070a'; c.fillRect(0, 0, G.VW, 360);
       // дальний зал: низ башни (A) -> верх (B), плавная смена по высоте камеры; весь кадр проходит за подъём (~0.5 скорости мира)
-      const far = (n, a) => { const im = L9.img[n]; if (!im || a <= 0) return; const w = 680, h = im.height * w / im.width, x = -(cx / (W - 640)) * (w - 640), y = -(cy / ymax) * (h - 360);
+      const far = (n, a) => { const im = L9.img[n]; if (!im || a <= 0) return; const w = G.VW + 40, h = im.height * w / im.width, x = -(cx / Math.max(1, W - G.VW)) * (w - G.VW), y = -(cy / ymax) * (h - 360);
         c.globalAlpha = a; c.drawImage(im, Math.round(x), Math.round(y), w, h); c.globalAlpha = 1; };
       const mix = clamp((ymax - cy) / ymax * 1.6 - 0.3, 0, 1);
       far('sxFarA', 1); far('sxFarB', mix);
-      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, G.VW, 360);
       // средний план: башни машин у стен (параллакс 0.7)
       band(c, 'sxMid', -1, 150, 200, 0.7, cx, cy); band(c, 'sxMid', 1, W - 150, 200, 0.7, cx, cy);
-      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = 'rgba(2,6,10,0.12)'; c.fillRect(0, 0, G.VW, 360);
     };
     M.drawOver = (c, cx, cy) => { band(c, 'sxNear', -1, 0, 110, 1.3, cx, cy, 0.3); band(c, 'sxNear', 1, W, 110, 1.3, cx, cy, 0.3); };     // ближние трубы у стен — быстрее мира (глубина)
     M.drawMid = (c, P) => {
@@ -199,7 +199,7 @@
         S(c, 'fxL9', 'spark', k.x, k.y - 14, 0.4 + Math.sin(k.t * 5) * 0.08, { add: 1 }); S(c, 'pick9', k.kind, k.x, k.y - 16 + bob, 1); }
     };
     M.drawFront = (c, P) => { const d = M.door, f = d.open ? Math.min(5, d.t / 1.4 * 6 | 0) : 0; S(c, 'gate9', 'g' + f, d.x, d.y + 2, 0.62); };
-    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (FLOORS.length - M.left()) + ' / ' + FLOORS.length + '   ЭТАЖ ' + (floorOf(P.y) + 1) + ' / ' + NF, 320, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
+    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (FLOORS.length - M.left()) + ' / ' + FLOORS.length + '   ЭТАЖ ' + (floorOf(P.y) + 1) + ' / ' + NF, G.VW / 2, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
     return M;
   };
 })();

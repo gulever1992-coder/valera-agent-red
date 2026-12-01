@@ -1,0 +1,3 @@
+Edit the existing image art_src/l5_maksi_ref.png (open it). It is a pixel-art supermarket facade on a flat #00FF00 green background. Replace ONLY the big white sign text "МАКСИ" on the red signboard with the Russian word "ПУКСИ" (Cyrillic letters П, У, К, С, И), same white bold blocky letters, same size, same red signboard. Keep EVERYTHING else pixel-identical: building, posters, windows, people, cars, red flag, the green background, the image size 768x512 and framing. Use image editing of the given picture, not a new drawing.
+Target file: art_src/l5_puksi_facade.png
+Output ONE image, saved as PNG, then copy it into the given path under C:/Users/gulev/CRM/valera-game/art_src/ and print the final path. Do not ask questions.

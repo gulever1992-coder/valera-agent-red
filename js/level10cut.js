@@ -95,7 +95,7 @@
   const shadowDown = (c, p, a = 0.6) => { const y = -260 + p * 620; const g = c.createLinearGradient(0, y, 0, y + 260); g.addColorStop(0, `rgba(0,0,6,${a})`); g.addColorStop(1, 'rgba(0,0,6,0)'); if (y > 0) { c.fillStyle = `rgba(0,0,6,${a})`; c.fillRect(0, 0, 640, y); } c.fillStyle = g; c.fillRect(0, Math.max(0, y), 640, 260 + Math.min(0, y)); };
   // Семён в катсценах фазы 3 — тот же анфас, что в бою (L10.Sem3), иначе старый риг; oy — сдвиг линии воды
   const mkSem = (x, y, H) => { if (L10.SEM3 && L10.SEM3.use && L10.Sem3) { const B = new L10.Sem3({ x, y: y - 40, H: H * 0.95 }); B.oy = 40; return B; } return new L10.Boss(3, { H, x, y }); };
-  const title = (txt, sub, ty = 150) => (c, t) => { const a = clamp(t / 0.5, 0, 1); c.globalAlpha = a; G.text(txt, 320, ty, { align: 'center', size: 24, color: '#ff4040', outline: true }); if (sub) G.text(sub, 320, ty + 40, { align: 'center', size: 8, color: '#ffd84a', outline: true }); c.globalAlpha = 1; };
+  const title = (txt, sub, ty = 150) => (c, t) => { const a = clamp(t / 0.5, 0, 1); c.globalAlpha = a; G.titleBand(c, ty - 14, sub ? 68 : 52); G.text(txt, 320, ty, { align: 'center', size: 24, color: '#ff4040', outline: true }); if (sub) G.text(sub, 320, ty + 40, { align: 'center', size: 8, color: '#ffd84a', outline: true }); c.globalAlpha = 1; };
 
   // ================= ИНТРО =================
   L10.PARTS.intro = L10.Cine('intro', [

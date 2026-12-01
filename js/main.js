@@ -259,6 +259,7 @@ const fmtTime = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + Stri
 
 // ---------- обновление ----------
 function update(dt) {
+  if (G.wideUpdate) G.wideUpdate();
   const I = G.Input;
   App.t += dt;
   if (I.pressed('mute')) Sound.toggleMute();
@@ -392,14 +393,17 @@ function drawTitle(c) {
   if (G.bg.fgCars && !mb) c.drawImage(G.bg.fgCars, 0, 0, W, H);
   // меню
   const items = menuItems().map(m => m[0]);
-  items.forEach((s, i) => {
+  const tch = G.Touch && G.Touch.on;     // на телефоне пункты крупнее — по ним тычут пальцем
+  App.menuGeo = { y: 122, dy: 37, n: items.length };
+  if (tch) items.forEach((s, i) => { const y = 122 + i * 37; Art.R(c, W / 2 - 140, y + 1, 280, 33, '#000'); Art.R(c, W / 2 - 139, y + 2, 278, 31, 'rgba(38,42,50,0.85)'); Art.R(c, W / 2 - 139, y + 2, 278, 2, i ? 'rgba(255,255,255,0.12)' : '#f06a14'); G.text(s, W / 2, y + 13, { align: 'center', size: 12, color: i ? '#e8e0c8' : '#ffd84a' }); });
+  else items.forEach((s, i) => {
     const y = 160 + i * 22, sel = App.menu === i;
     if (sel) { Art.R(c, W / 2 - 110, y - 5, 220, 18, 'rgba(240,106,20,0.25)'); G.text('>', W / 2 - 100 + Math.sin(G.t * 8) * 2, y, { color: '#ffd84a' }); }
     G.text(s, W / 2, y, { align: 'center', color: sel ? '#fff' : '#9aa4ae' });
   });
   let best = null;
   try { best = JSON.parse(localStorage.getItem('valera_best_l1') || 'null'); } catch (e) {}
-  if (best) G.text('Рекорд ур.1: ' + best.total + ' (' + best.rank + ')', W / 2, 274, { align: 'center', size: 8, color: '#ffd84a' });
+  if (best) G.text('Рекорд ур.1: ' + best.total + ' (' + best.rank + ')', W / 2, tch ? 322 : 274, { align: 'center', size: 8, color: '#ffd84a' });
   if ((G.t * 2 | 0) % 2) G.text('Нажми ENTER', W / 2, H - 22, { align: 'center', color: '#e8e0c8' });
   G.text('v1.0 · 10 уровней', 6, H - 12, { size: 8, color: 'rgba(255,255,255,0.4)' });
 }
@@ -410,7 +414,7 @@ function drawDifficulty(c) {
   G.text('ВЫБЕРИ ВАЛЕРУ', W / 2, 16, { size: 16, align: 'center', color: '#f06a14', outline: true });
   G.text('Уровень: ' + LEVELS[App.pendingLevel].name, W / 2, 40, { align: 'center', color: '#c8d0d8' });
   DIFFS.forEach((d, i) => {
-    const cw = 194, x = 16 + i * (cw + 11), y = 58, ch = 262, sel = App.diffSel === i;
+    const cw = 194, x = (W - 640) / 2 + 16 + i * (cw + 11), y = 58, ch = 262, sel = App.diffSel === i;
     Art.R(c, x - 2, y - 2, cw + 4, ch + 4, sel ? d.color : '#2a2e34');
     Art.R(c, x, y, cw, ch, sel ? 'rgba(40,34,30,0.96)' : 'rgba(20,22,26,0.94)');
     // портрет-сцена
@@ -440,11 +444,11 @@ function drawLevels(c) {
   const open = progress();
   // видно три карточки, остальные — прокруткой
   const first = U.clamp(App.lvlSel - 1, 0, Math.max(0, LEVELS.length - 3));
-  if (first > 0 && (G.t * 3 | 0) % 2) G.text('<', 6, 170, { size: 16, color: '#ffd84a', outline: true });
-  if (first + 3 < LEVELS.length && (G.t * 3 | 0) % 2) G.text('>', W - 18, 170, { size: 16, color: '#ffd84a', outline: true });
+  if (first > 0 && (G.t * 3 | 0) % 2) G.text('<', (W - 640) / 2 + 6, 170, { size: 16, color: '#ffd84a', outline: true });
+  if (first + 3 < LEVELS.length && (G.t * 3 | 0) % 2) G.text('>', (W + 640) / 2 - 18, 170, { size: 16, color: '#ffd84a', outline: true });
   LEVELS.slice(first, first + 3).forEach((L, j) => {
     const i = first + j;
-    const cw = 194, x = 16 + j * (cw + 11), y = 50, ch = 260, sel = App.lvlSel === i, locked = !L.start || L.id > open;
+    const cw = 194, x = (W - 640) / 2 + 16 + j * (cw + 11), y = 50, ch = 260, sel = App.lvlSel === i, locked = !L.start || L.id > open;
     Art.R(c, x - 2, y - 2, cw + 4, ch + 4, sel ? (locked ? '#8a2a2a' : '#ffd84a') : '#2a2e34');
     Art.R(c, x, y, cw, ch, 'rgba(20,22,26,0.95)');
     const px = x + 6, py = y + 6, pw = cw - 12, ph = 150;
@@ -486,6 +490,7 @@ function drawLevels(c) {
 
 function drawControls(c) {
   Art.R(c, 0, 0, W, H, '#16191e');
+  if (G.Touch && G.Touch.on) return;
   G.text('УПРАВЛЕНИЕ', W / 2, 20, { size: 16, align: 'center', color: '#f06a14', outline: true });
   const rows = [
     ['СТРЕЛКИ / A D', 'Бег'],
@@ -528,14 +533,14 @@ function drawResults(c) {
   ];
   const n = Math.min(rows.length, Math.floor(r.shown * 5));
   rows.slice(0, n).forEach(([k, v], i) => {
-    G.text(k, 110, 66 + i * 17, { color: '#c8d0d8' });
-    G.text(String(v), 530, 66 + i * 17, { color: '#fff', align: 'right' });
+    G.text(k, (W - 640) / 2 + 110, 66 + i * 17, { color: '#c8d0d8' });
+    G.text(String(v), (W - 640) / 2 + 530, 66 + i * 17, { color: '#fff', align: 'right' });
   });
   if (r.shown > 2.3) {
     G.text('ИТОГО: ' + r.total, W / 2, 242, { size: 16, align: 'center', color: '#ffd84a', outline: true });
     const k = Math.min(1, (r.shown - 2.6) * 3);
     if (k > 0) {
-      c.save(); c.translate(560, 250); c.scale(1 + (1 - k) * 2, 1 + (1 - k) * 2);
+      c.save(); c.translate((W - 640) / 2 + 560, 250); c.scale(1 + (1 - k) * 2, 1 + (1 - k) * 2);
       G.text(r.rank, 0, -20, { size: 40, align: 'center', color: r.rank === 'S' ? '#ffd84a' : r.rank === 'A' ? '#8cf08c' : '#8cd0ff', outline: true });
       c.restore();
       G.text('Звание: ' + r.title, W / 2, 268, { align: 'center', color: '#f06a14' });
@@ -570,6 +575,7 @@ function drawSprites(c) {
 
 function drawPause(c) {
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, 0, W, H);
+  if (G.Touch && G.Touch.on) return;     // на телефоне — панель из touch.js
   G.text('ПАУЗА', W / 2, 110, { size: 24, align: 'center', color: '#ffd84a', outline: true });
   ['ПРОДОЛЖИТЬ', 'ВЫЙТИ В МЕНЮ'].forEach((s, i) => {
     const sel = App.pauseSel === i;
@@ -616,6 +622,7 @@ function drawSplash(c) {
 function draw() {
   const c = ctx;
   c.setTransform(2, 0, 0, 2, 0, 0);
+  if (G.wideDraw) G.wideDraw(c);     // телефон: ширина кадра и растяжение под режим
   c.save();
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   if (G.shakeT > 0) c.translate(Math.round(U.rand(-G.shakeAmt, G.shakeAmt)), Math.round(U.rand(-G.shakeAmt, G.shakeAmt)));
@@ -627,13 +634,14 @@ function draw() {
     case 'credits': Extras.drawCredits(c); break;
     case 'difficulty': drawDifficulty(c); break;
     case 'levels': drawLevels(c); break;
-    case 'play': App.level.draw(c); WeaponWheel.draw(c); Pager.draw(c); if (App.paused) drawPause(c); break;
+    case 'play': App.level.draw(c); if (G.wideUi) G.wideUi(c); WeaponWheel.draw(c); Pager.draw(c); if (App.paused) drawPause(c); break;
     case 'results': drawResults(c); break;
     case 'soon': drawSoon(c); break;
     case 'sprites': drawSprites(c); break;
   }
   c.restore();
   if (G.flashT > 0) { c.globalAlpha = Math.min(0.7, G.flashT * 3); c.fillStyle = G.flashColor; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  if (G.wideEnd) G.wideEnd();
 }
 
 // ---------- цикл ----------
@@ -673,7 +681,9 @@ function frame(now) {
   if (q.has('credits')) { startCredits(); return; }
   if (q.has('best')) { Extras.openBestiary(); setState('bestiary'); return; }
   if (q.has('sprites')) { App.spriteScale = +(q.get('scale') || 0.5); setState('sprites'); return; }
-  if (q.has('l6boss')) startLevel6({ boss: true });
+  if (q.has('edit6')) { startLevel6({ at: +(q.get('x') || 90) }); L6Edit.open(); }
+  else if (q.has('l6') && q.has('at')) startLevel6({ at: +q.get('at') });
+  else if (q.has('l6boss')) startLevel6({ boss: true });
   else if (q.has('l6wand')) startLevel6({ wand: true });
   else if (q.has('l6dunes')) startLevel6({ dunes: true });
   else if (q.has('l6eat')) startLevel6({ grown: true });

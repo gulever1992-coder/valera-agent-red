@@ -80,7 +80,7 @@
       if (p.n === 'badge') { st.secrets++; r.world.addScore(1000); FX.popText(p.x, T[p.f] - 70, 'ЗНАЧОК «УДАРНИК» +1000', '#ffd84a'); }
       else if (p.n === 'roll') { st.eggs = (st.eggs || 0) + 1; r.world.addScore(500); FX.popText(p.x, T[p.f] - 70, 'ПАСХАЛКА +500', '#ffd84a'); G.say(pl, p.say, 2); }
       else { pl.heal(30); st.food++; G.say(pl, p.say, 1.8); } };
-    const save = r => { r.cp = { id: 'F', x: START, face: -1 }; r.saved = { flags: Object.assign({}, r.flags, { fAt: 3 }), ko: new Set(r.ko) }; };   // прогресс сохраняется, но после поимки Валера снова начинает у окна архива (эт.4)
+    const save = r => { r.cp = { id: 'F', x: START, face: -1 }; r.saved = { flags: Object.assign({}, r.flags, { fAt: 3 }), ko: new Set(r.ko), score: r.level.score, got: new Set(r.level.got || []), sec: r.level.stats.secrets, eggs: r.level.stats.eggs }; };   // прогресс сохраняется, но после поимки Валера снова начинает у окна архива (эт.4)
     const giveCard = (r, c, x, y) => { const q = CARDS.find(q => q[0] === c); r.flags['card_' + c] = 1; save(r); Sound.play('coin'); r.world.addScore(500); FX.popText(x, y - 80, q[1] + ' КАРТА  ' + ncards(r) + '/4', q[2]);
       if (!r.flags.chief) { r.flags.chief = 1; save(r); r.level.playOnMap(function* () { yield 0.5; Sound.play('warn'); G.say({ x: r.player.x, y: r.player.y - 150, headH: 0, voice: 120 }, 'РАЦИЯ: «Говорит Главный. В здании посторонний. Иду искать лично.»', 3.4, { shout: true }); yield 2.6; G.say(r.player, 'Главарь спецназа... Этого со спины не возьмёшь. Услышу шаги — прячусь.', 3.2); yield 1.6; }); } };
     const egg = (id, x, f, txt) => ({ x, y: T[f], r: 14, label: 'осмотреть', quiet: true, act: r => { if (!got(r).has(id)) { got(r).add(id); r.level.stats.eggs = (r.level.stats.eggs || 0) + 1; r.world.addScore(200); FX.popText(x, T[f] - 96, 'ПАСХАЛКА +200', '#ffd84a'); Sound.play('coin'); } G.say(r.player, txt, 2.8); } });
@@ -113,9 +113,9 @@
     D.bgFn = (c, cx, r) => {
       const Im = I();
       for (let n = 0; n < NF; n++) { const im = strip(r, n); if (im) c.drawImage(im, -cx, T[n] - TOP, LAY.w, PITCH); }
-      { const im = strip(r, 1), DG = { 3: [2878, 32], 7: [2910, 28], 1: [2938, 24], 9: [2962, 31] };   // код на доске — те же цифры мелом в порядке r.code
-        if (im && r.code && r.code !== '3719') { let x = 2878; const y0 = T[1] - TOP;   // клетки цифр вплотную, суммарная ширина та же — старые цифры перекрываются целиком
-          for (const ch of r.code) { const g = DG[ch]; c.drawImage(im, g[0], 166, g[1], 48, x / 2 - cx, y0 + 83, g[1] / 2, 24); x += g[1]; } } }
+      { const ch = window.__l7chalk || (window.__l7chalk = Object.assign(new Image(), { src: 'assets/l7v4/chalk.png?v=' + G.VER }));   // код на доске: чистая доска (старые цифры стёрты) + цифры 0–9 мелом — арт Flow (tools/p7v4/build_chalk.py)
+        if (ch.complete && ch.naturalWidth && r.code) { const y0 = T[1] - TOP, SW = 115 / 4; c.drawImage(ch, 0, 0, 128, 56, 2872 / 2 - cx, y0 + 81, 64, 28); let x = 2878;
+          for (const d of r.code) { c.drawImage(ch, 128 + (+d) * 29, 0, 29, 56, x / 2 - cx, y0 + 81, 14.5, 28); x += SW; } } }
       c.fillStyle = '#05070a'; c.fillRect(0, T[0] + LOWB, W, 80); { const im = Im.af1, sx = 440, sw = 560; if (im) for (let k = 0; k < 4; k++) for (let x = -(cx % (sw / 2)); x < W; x += sw / 2) c.drawImage(im, sx, 2, sw, 24, x, T[0] + LOWB + k * 12, sw / 2, 12); }   // цоколь: тот же бетон, что в перекрытиях
       for (const h of D.hides) drawHide(c, cx, h);
       for (const p of COLL) if (!got(r).has(p.id) && p.hid == null) { const im = Im['pr_' + p.n], z = PC[p.n]; if (im && z) { const y = T[p.f] - 6 + Math.sin(G.t * 3 + p.x) * 1.5; c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(p.x - cx, T[p.f] - 5, z[0] * 0.5, 2.5, 0, 0, 6.3); c.fill(); c.drawImage(im, Math.round(p.x - z[0] / 2 - cx), y - z[1], z[0], z[1]); } }
@@ -143,8 +143,10 @@
         const pd = Im.pa_puddle, ps = PS.puddle; if (pd && ps) { const w = ps[0] * 2.2 * k; c.globalAlpha = 0.85; c.drawImage(pd, VALVE - w / 2 - cx, T[2] + 2 - ps[1] * 0.5, w, ps[1] * 1.2); c.globalAlpha = 1; }
         if (im && s && hh > 4) { const s0 = im.height * 0.145, w = s[0] * (T[2] + 6 - top) / (s[1] * 0.855); c.globalAlpha = 0.92; c.drawImage(im, 0, s0, im.width, (im.height - s0) * k, Math.round(VALVE - w / 2 - cx), top, w, hh); c.globalAlpha = 1; }
       }
-      for (let n = 0; n < NF; n++) { const im = strip(r, n); if (im) for (const [x, w] of (LAY.occ[n] || [])) c.drawImage(im, x * 2, 0, w * 2, im.height, x - cx, T[n] - TOP, w, PITCH); }   // простенки у проёмов — поверх персонажей
-      if (col && z) for (let n = 0; n < NF; n++) for (let m = 1; m < ROW[n].length; m++) { const q = ROW[n][m - 1], x = q[0] + q[1]; c.drawImage(col, Math.round(x - z[0] / 2 - cx), T[n] - TOP, z[0], z[1]); }   // тонкие бетонные стены-перегородки в разрезе
+      const jamb = (n, x0, w, f) => f();   // простенки всегда поверх: Валера заходит в проём, гаснет за стеной и выходит из соседнего (pl.doorD -> level7v4run draw)
+      { let dd = 99; if (!pl.depthK && !r.hidePlayer) for (let n = 0; n < NF; n++) if (Math.abs(pl.y - T[n]) < 60) for (let m = 2; m < ROW[n].length; m++) { const q = ROW[n][m - 1]; dd = Math.min(dd, Math.abs(pl.x - (q[0] + q[1]))); } pl.doorD = dd; }
+      for (let n = 0; n < NF; n++) { const im = strip(r, n); if (im) for (const [x, w] of (LAY.occ[n] || [])) jamb(n, x, w, () => c.drawImage(im, x * 2, 0, w * 2, im.height, x - cx, T[n] - TOP, w, PITCH)); }   // простенки у проёмов — поверх персонажей
+      if (col && z) for (let n = 0; n < NF; n++) for (let m = 1; m < ROW[n].length; m++) { const q = ROW[n][m - 1], x = q[0] + q[1]; jamb(n, x - z[0] / 2, z[0], () => c.drawImage(col, Math.round(x - z[0] / 2 - cx), T[n] - TOP, z[0], z[1])); }   // тонкие бетонные стены-перегородки в разрезе
       for (const p of PR) drawProp(c, cx, p);
       c.save(); c.globalCompositeOperation = 'lighter'; for (const d of DOORS) { const k = 0.6 + 0.3 * Math.sin(G.t * 4), col = r.flags['door_' + d.id] ? COLRGB.g : COLRGB[d.id]; glow(c, d.x + d.from * 5 - cx, T[d.f] - 50, 16, col, k); glow(c, d.x + d.from * 5 - cx, T[d.f] - 50, 5, col, 1); } c.restore();
       c.save(); c.translate(0, cy);
@@ -202,7 +204,7 @@
         if (lim != null) { pl.x = SX(s, lim); if (pl.vx * s.dir > 0) pl.vx = 0; }
       }
       for (const d of DOORS) if (!r.flags['door_' + d.id] && f === d.f) {   // запертая дверь: не пройти ни с какой стороны
-        const px = r.prevX == null ? pl.x : r.prevX, side = Math.sign(px - d.x) || d.from; if ((pl.x - d.x) * side < 9) { pl.x = d.x + side * 9; if (pl.vx * side < 0) pl.vx = 0; } }
+        const px = r.prevX == null ? pl.x : r.prevX, side = Math.sign(px - d.x) || d.from; if ((pl.x - d.x) * side < 26) { pl.x = d.x + side * 26; if (pl.vx * side < 0) pl.vx = 0; } }
       r.prevX = pl.x;
       D.runners = (D.runners || []).filter(q => { q.t += dt; q.x += 150 * dt * q.dir; if (q.t > 1.6) q.a = Math.max(0, q.a - dt * 3); if (Math.random() < dt * 14) FX.burst(q.x - 8 * q.dir, T[2] - 4, 1, { angle: -Math.PI / 2, spread: 1.2, speed: 40, colors: ['#bfe6ff', '#8cc8f0'], grav: 300, life: 0.4, size: 2 }); return q.a > 0; });
       if (r.flags.flood && Math.random() < dt * 20) FX.burst(VALVE + U.rand(-20, 20), T[2] - 2, 1, { angle: -Math.PI / 2, spread: 1.4, speed: 60, colors: ['#dff4ff', '#9fd4f4', '#6fb0e0'], grav: 380, life: 0.45, size: 2 });
@@ -214,7 +216,7 @@
       const pl = r.player, wd = r.world, first = !r.flags.fIn, fl = r.flags.fAt == null ? 3 : r.flags.fAt;
       if (first) { r.level.stats.eggsTotal = (r.level.stats.eggsTotal || 0) + EGGS.length + 1; }
       for (const p of PR) r.covers.push({ x1: p.x - p.w * 0.45, x2: p.x + p.w * 0.45, y: T[p.f] });
-      r.flags.chairs = SLEEP.map(s => [s[0], s[1]]); { const d = ['3', '7', '1', '9']; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } r.code = d.join(''); if (!r.flags.card_y) r.flags.note = 0; } r.lift = null; r.hidePlayer = false; r.camLock = false;   // код сейфа нарисован мелом на доске в классе (эт.2)
+      r.flags.chairs = SLEEP.map(s => [s[0], s[1]]); { const prev = r.code; do { r.code = Array.from({ length: 4 }, () => U.choice(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])).join(''); } while (r.code === prev || /^(.)$/.test(r.code)); if (!r.flags.card_y) r.flags.note = 0; }   // новый код при каждой загрузке этажа (новое прохождение, поимка); цифры — те, что нарисованы мелом на доске r.lift = null; r.hidePlayer = false; r.camLock = false;   // код сейфа нарисован мелом на доске в классе (эт.2)
       for (const g of r.guards) if (g.kind === 'sleep') { g.chair = true; g.draw = sleepDraw; } else if (g.kind === 'post') { g.noKO = true; g.stT = 1e9; }   // пост «спина к спине»: не отворачиваются, со спины не взять
       if (r.flags.flood) { r.guards = r.guards.filter(g => !(g.kind === 'post')); r.floodT = 9; }
       r.drawMenu = function (c) { const m = this.menu, im = I().liftp; if (!m.lift || !im) return V4.Run.prototype.drawMenu.call(this, c);   // панель лифта — картинка из Flow, подсвечивается выбранная кнопка
@@ -230,7 +232,7 @@
       };
       r.wallBetween = (x0, x1, y) => DOORS.some(d => !r.flags['door_' + d.id] && (y == null || Math.abs(y - T[d.f]) < 40) && d.x > Math.min(x0, x1) && d.x < Math.max(x0, x1));   // сквозь запертую дверь не видно
       pl.y = T[fl]; r.flags.fAt = fl; r.prevX = null;
-      if (first) { r.flags.fIn = 1; pl.x = START; pl.facing = -1; r.cp = { id: 'F', x: START, face: -1 }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko) }; }
+      if (first) { r.flags.fIn = 1; pl.x = START; pl.facing = -1; r.cp = { id: 'F', x: START, face: -1 }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko), score: r.level.score, got: new Set(r.level.got || []), sec: r.level.stats.secrets, eggs: r.level.stats.eggs }; }
       wd.cam.y = U.clamp(pl.y - 236, D.topY, 0); wd.cam.x = U.clamp(pl.x - W / 2, 0, D.w - W);
     };
     // потоп: труба над постом лопается, оба убегают за сантехником (в разные стороны)
@@ -256,7 +258,7 @@
       else { pl.controls = !r.level.scene && !r.menu && !r.mg; lf.k = 1 - Math.min(1, lf.t / 0.45); if (lf.t > 0.5) { r.lift = null; Sound.play('door'); } } };
     const liftMenu = r => { if (r.lift) return; const cur = floorOf(r.player.y); Sound.play('bell');
       r.openMenu('ЛИФТ', [3, 2, 1, 0].map(n => ({ label: 'Этаж ' + (n + 1) + (n === cur ? ' (вы здесь)' : ''), n, cur: n === cur })), it => { if (it.n !== cur) ride(r, it.n); }); r.menu.lift = true; r.menu.sel = 3 - cur; };
-    const doorInt = d => ({ x: d.x + d.from * 14, y: T[d.f], r: 18, label: 'дверь', cond: r => !r.flags['door_' + d.id], act: r => { const q = CARDS.find(q => q[0] === d.id);
+    const doorInt = d => ({ x: d.x + d.from * 24, y: T[d.f], r: 18, label: 'дверь', cond: r => !r.flags['door_' + d.id], act: r => { const q = CARDS.find(q => q[0] === d.id);
       if (!has(r, d.id)) { G.say(r.player, 'Заперто. Замок светится ' + (d.id === 'b' ? 'синим' : 'красным') + ' — нужна ' + q[1].toLowerCase() + ' карта.', 2.2); Sound.play('warn'); return; }
       r.flags['door_' + d.id] = 1; save(r); Sound.play('door'); Sound.play('lever'); FX.popText(d.x, T[d.f] - 100, 'ОТКРЫТО', q[2]); } });
     D.ints = [
@@ -302,7 +304,7 @@
   const C2 = i => ({ fr: [['chief2', i]], fps: 8 });   // лист chief2 (tools/build_bossposes.py): лицом вправо, как boss4a — без flip
   const addC2 = () => { const A = Spr.ANIM.boss4; if (A && !A.c2punch) Object.assign(A, { c2punch: C2(0), c2grab: C2(1), c2tired: C2(2), c2back: C2(3), c2stomp: C2(4), c2kneel: C2(5) }); };
   V4.Chief = class extends V4.Boss {
-    constructor(x, run) { super(x, run); addC2(); this.hp = this.max = 90; this.table = { x1: 94, x2: 216, y: V4.GY - 31 }; this.row = 0; this.q = []; this.dcd = 0; this.ifr = 0; this.camp = 0; this.anc = 0; this.blocks = 0; this.blockT = 0; this.ate = 0; this.stats = { ev: 0, blk: 0, hits: 0, chip: 0, acts: {}, show: {} }; }
+    constructor(x, run) { super(x, run); addC2(); this.hp = this.max = 90; this.table = { x1: 94, x2: 216, y: V4.GY - 31, solid: true }; this.row = 0; this.q = []; this.dcd = 0; this.ifr = 0; this.camp = 0; this.anc = 0; this.blocks = 0; this.blockT = 0; this.ate = 0; this.stats = { ev: 0, blk: 0, hits: 0, chip: 0, acts: {}, show: {} }; }
     get box() { return { x: this.x - 13, y: this.y - 78, w: 26, h: 78 }; }
     get vuln() { return CH_V.includes(this.state); }
     get ph() { return this.hp > this.max * 0.64 ? 1 : this.hp > this.max * 0.32 ? 2 : 3; }
@@ -470,18 +472,20 @@
   };
   const say4 = (who, text, actor, auto = 2.4) => Scene.say(who, text, actor, { auto });
   V4.MAPS.FB = run => ({
-    w: W, minX: 16, maxX: W - 16, music: false, suspK: 0, dark: 0, ints: [], hints: [], plats: [{ x: 94, y: V4.GY - 31, w: 122, h: 8 }],
+    w: W, minX: 16, maxX: W - 16, music: false, suspK: 0, dark: 0, ints: [], hints: [], plats: [{ x: 94, y: V4.GY - 31, w: 122, h: 31, oneway: false }],   // стол директора — твёрдый: сбоку упираешься, сверху стоишь
     bgFn: (c, cx, r) => { const im = V4.img.aboss; if (im) c.drawImage(im, 0, 0, W, H); },
     drawMid: (c, cx, r) => { const d = r.hpDrop, im = V4.img.pr_kefir, z = (window.V4_PROPS || {}).kefir; if (d && im && z) { c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(d.x, V4.GY + 1, z[0] * 0.5, 2.5, 0, 0, 6.3); c.fill(); c.drawImage(im, Math.round(d.x - z[0] / 2), d.y - z[1] + (d.y >= V4.GY ? Math.sin(G.t * 4) * 1.5 - 2 : 0), z[0], z[1]); } },
-    onLoad: r => { const pl = r.player; r.hpT = 0; r.hpDrop = null; r.arrow = null; r.lift = null; r.hidePlayer = false; r.camLock = false; r.cp = { id: 'FB', x: 270, face: 1 }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko) };
+    onLoad: r => { const pl = r.player; r.hpT = 0; r.hpDrop = null; r.arrow = null; r.lift = null; r.hidePlayer = false; r.camLock = false; r.cp = { id: 'FB', x: 270, face: 1 }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko), score: r.level.score, got: new Set(r.level.got || []), sec: r.level.stats.secrets, eggs: r.level.stats.eggs };
       if (r.flags.bossDone) { r.boss = null; return; } r.boss = new V4.Chief(500, r); r.bossWon = false;
       if (r.level.chiefSeen) { r.boss.set('idle'); Music.play('boss:7b'); r.bossHint = 5; } else { r.level.chiefSeen = true; r.level.playOnMap(function* () { const b = r.boss; r.camLock = true; pl.facing = 1; b.set('wait', 'stand'); b.facing = -1; yield 0.7;
         yield* say4('cmdr7', 'И это буду я. Потанцуем, стропальщик.', b, 2.6); b.set('wait', 'taunt'); yield 0.6; G.hint = null; b.set('idle'); Music.play('boss:7b'); r.bossHint = 7; }); } },
     update: (dt, r) => { const b = r.boss; if (b && b.state === 'ko' && !r.level.scene && !r.bossWon) { r.bossWon = true; r.level.playOnMap(function* () { const pl = r.player; r.camLock = true; b.bullets = []; b.nades = []; b.smokes = []; yield 1.0;
         yield* say4('cmdr7', 'Ох... Кто ж знал, что стропальщики... так бьют...', b, 2.6); yield* say4('valera', 'Отдыхай, Главный. Мне ещё в главный зал — на собрание.', pl, 2.6);
+        pl.pickT = 0.75; yield 0.45; r.flags.rifle = 1; Sound.play('pickup'); yield 0.3; FX.popText(pl.x, pl.y - 100, 'АВТОМАТ!', '#9cff40');   // поднял автомат главаря
+        yield* say4('valera', 'А автомат я, пожалуй, заберу.', pl, 2.2); if (typeof Pager !== 'undefined') Pager.tip('Автомат: X — стрелять. Очередь вырубает охрану.');
         r.flags.bossDone = 1; r.flags.fAt = 0; Music.play('stealth'); r.go('F', window.V4_LAYF.xc - 120, 'Этаж 1', 1); }); }
-      if (b && !r.level.scene && !['sit', 'wait', 'ko'].includes(b.state)) {   // раз в 30 с сверху падает кефир (+30 здоровья)
-        const pl = r.player; r.hpT = (r.hpT || 0) + dt; if (r.hpT >= 30 && !r.hpDrop) { r.hpT = 0; r.hpDrop = { x: U.rand(60, W - 60), y: -20, vy: 0 }; }
+      if (b && !r.level.scene && !['sit', 'wait', 'ko'].includes(b.state)) {   // раз в 30 с (при здоровье <40% — раз в 15 с) сверху падает кефир (+30 здоровья)
+        const pl = r.player; r.hpT = (r.hpT || 0) + dt; if (r.hpT >= (pl.hp < (pl.maxHp || 100) * 0.4 ? 15 : 30) && !r.hpDrop) { r.hpT = 0; r.hpDrop = { x: U.rand(240, W - 60), y: -20, vy: 0 }; }
         const d = r.hpDrop; if (d) { if (d.y < V4.GY) { d.vy += 500 * dt; d.y = Math.min(V4.GY, d.y + d.vy * dt); if (d.y >= V4.GY) Sound.play('land'); }
           else if (Math.abs(pl.x - d.x) < 20 && Math.abs(pl.y - V4.GY) < 12 && !pl.dead) { pl.heal(30); Sound.play('coin'); FX.popText(d.x, V4.GY - 70, '+30 ЗДОРОВЬЯ', '#8cf08c'); r.hpDrop = null; } } }
       if (r.bossHint > 0) { r.bossHint -= dt; r.hint = 'Бей, когда перезаряжается или ест! Не дай доесть курицу — вылечится'; r.hintA = 1; } },
@@ -489,18 +493,41 @@
 
   // ---------- мини-игры: «водопровод» (поверни трубы, пусти воду в стояк) и «отмычка» (поймай момент) ----------
   const Base = V4.MG, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], OPEN = { S: [1, 3], E: [3, 2], X: [0, 1, 2, 3] };
+  V4.Chief.prototype.msc = BSC;   // точка дула в V4.Boss.fire — с поправкой на масштаб главаря
   V4.MG = class extends Base {
     constructor(kind, run) {
       super(kind, run);
-      if (kind === 'pipes') {   // сетка 5x3; вода входит слева в (0,0), должна выйти справа из (4,2)
-        const sol = { '0,0': ['S', 0], '1,0': ['S', 0], '2,0': ['E', 0], '2,1': ['S', 1], '2,2': ['E', 2], '3,2': ['S', 0], '4,2': ['S', 0] };
-        this.cols = 5; this.rows = 3; this.g = []; this.sel = [0, 0];
-        for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const s = sol[x + ',' + y], t = s ? s[0] : U.choice(['S', 'E', 'E', 'X']); let rot = U.randi(0, 3); if (s && t !== 'X' && this.same(t, rot, s[1])) rot = (rot + 1) % 4; this.g.push({ t, rot }); }
-        this.flow();
+      if (kind === 'pipes') {   // сетка 5x3; вода входит слева в (0,0), должна выйти справа из (4,2). Маршрут новый при каждом открытии (смерть, повтор)
+        const sol = this.randPath();
+        this.cols = 5; this.rows = 3; this.sel = [0, 0];
+        for (let tries = 0; tries < 20; tries++) {
+          this.g = [];
+          for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const s = sol[x + ',' + y], t = s ? s[0] : U.choice(['S', 'E', 'E', 'X']); let rot = U.randi(0, 3); if (s && t !== 'X' && this.same(t, rot, s[1])) rot = (rot + 1) % 4; this.g.push({ t, rot }); }
+          this.flow(); if (!this.out) break;   // не отдаём уже решённую раскладку
+        }
       }
       if (kind === 'pick') { this.a = 0; this.sp = 2.6; this.pin = 0; this.zone = U.rand(0, 6.28); this.zw = 0.62; }
     }
     same(t, a, b) { return t === 'S' ? a % 2 === b % 2 : a === b; }
+    randPath() {   // случайный путь без самопересечений (0,0) -> (4,2), не короче 7 клеток; клетки пути -> тип трубы и верный поворот
+      let best = null;
+      for (let n = 0; n < 60; n++) {
+        const path = [[0, 0]], used = new Set(['0,0']);
+        const walk = () => { const [x, y] = path[path.length - 1]; if (x === 4 && y === 2) return true;
+          for (const d of [0, 1, 2, 3].sort(() => Math.random() - 0.5)) { const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = nx + ',' + ny;
+            if (nx < 0 || ny < 0 || nx > 4 || ny > 2 || used.has(k)) continue; used.add(k); path.push([nx, ny]); if (walk()) return true; path.pop(); used.delete(k); }
+          return false; };
+        walk();
+        if (!best || path.length > best.length) best = path.slice();
+        if (path.length >= 7 && Math.random() < 0.5) { best = path; break; }
+      }
+      const dirTo = (a, b) => DIRS.findIndex(v => v[0] === b[0] - a[0] && v[1] === b[1] - a[1]), sol = {};
+      best.forEach((p, i) => { const din = i ? (dirTo(p, best[i - 1])) : 3, dout = i < best.length - 1 ? dirTo(p, best[i + 1]) : 1;
+        const t = (din + 2) % 4 === dout ? 'S' : 'E', want = [din, dout].sort().join();
+        let rot = 0; for (let r = 0; r < 4; r++) if (OPEN[t].map(d => (d + r) % 4).sort().join() === want) { rot = r; break; }
+        sol[p[0] + ',' + p[1]] = [t, rot]; });
+      return sol;
+    }
     opens(cell) { return OPEN[cell.t].map(d => (d + cell.rot) % 4); }
     flow() {   // какие клетки заполнены водой; вышла ли вода в стояк
       const wet = new Set(), q = []; this.out = false;

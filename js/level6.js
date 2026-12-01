@@ -13,9 +13,10 @@ const rng = n => Array.from({ length: n }, (_, i) => i);
 
 // ---------- загрузка ----------
 L6.load = async function () {
-  const names = { bgf: 'bgf.jpg', bgb: 'bgb.jpg', bgd: 'bgd.jpg', sky: 'sky.jpg', city: 'city.png', far: 'far.png', forest: 'forest.png', bog: 'bog.png', dunefar: 'dunefar.png', dunes: 'dunes.png', fg: 'fg.png', gr_forest: 'gr_forest.jpg', gr_bog: 'gr_bog.jpg', gr_sand: 'gr_sand.jpg', arena: 'arena.jpg', heli: 'heli.jpg', sky_forest: 'sky_forest.jpg', sky_bog: 'sky_bog.jpg', sky_dunes: 'sky_dunes.jpg', mg_forest: 'mg_forest.png', mg_bog: 'mg_bog.png', mg_dunes: 'mg_dunes.png' };
+  const names = { bgf: 'bgf.jpg', bgb: 'bgb.jpg', bgd: 'bgd.jpg', sky: 'sky.jpg', city: 'city.png', far: 'far.png', forest: 'forest.png', bog: 'bog.png', dunefar: 'dunefar.png', dunes: 'dunes.png', fg: 'fg.png', gr_forest: 'gr_forest.png', gr_bog: 'gr_bog.png', gr_sand: 'gr_sand.png', arena: 'arena.jpg', heli_sky: 'heli_sky.jpg', heli_forest: 'heli_forest.png', heli_w: 'heli_w.png', heli_m: 'heli_m.png', heli_ma: 'heli_ma.png', heli_mb: 'heli_mb.png', heli_rotor: 'heli_rotor.png', sky_forest: 'sky_forest.jpg', sky_bog: 'sky_bog.jpg', sky_dunes: 'sky_dunes.jpg', mg_forest: 'mg_forest.png', mg_bog: 'mg_bog.png', mg_dunes: 'mg_dunes.png' };
   await Promise.all(Object.entries(names).map(async ([k, f]) => { try { L6.img[k] = await G.loadImage('assets/l6/' + f); } catch (e) {} }));
   for (const k of ['valera6', 'vande', 'vova6', 'wiz']) { try { G.portraits[k] = await G.loadImage('assets/spr/p_' + k + '.png'); } catch (e) {} }
+  window.__l6jet = Object.assign(new Image(), { src: 'assets/l6_jet.png?v=' + G.VER });   // струя бобра — заранее, иначе первая была невидимой
   try { L6.img.card = await G.loadImage('assets/l6_card.jpg'); } catch (e) {}
   try { L6.img.treeT = await G.loadImage('assets/spr/tree_tall.png'); L6.img.wallT = await G.loadImage('assets/spr/wall_tall.png'); } catch (e) {}
 };
@@ -25,7 +26,7 @@ Spr.ANIM.valera6 = {
   stand: A6('v6_tap', [0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7], 5), walk: A6('v6_run', rng(8), 9), run: A6('v6_run', rng(8), 14),
   jump: A6('v6_jump', [2]), fall: A6('v6_jump', [3]), land: A6('v6_jump', [4]), crouch: A6('v6_jump', [4]), hurt: A6('v6_jump', [5]),
   jab: A6('v6_fight', [0]), cross: A6('v6_fight', [1]), upper: A6('v6_fight', [2]), throwA: A6('v6_fight', [3]), throwB: A6('v6_fight', [4]), ko: A6('v6_fight', [5]),
-  stomp: A6('v6_tap', [1, 2, 3, 4, 5], 8), hips: A6('v6_jump', [0, 1], 3), scratch: A6('v6_jump', [3]), yawn: A6('v6_jump', [1]), belly: A6('v6_jump', [1]),
+  stomp: A6('v6_tap', [1, 2, 3, 4, 5], 8), hips: A6('v6_tap', [7]), scratch: A6('v6_tap', [7]), yawn: A6('v6_tap', [7]), belly: A6('v6_tap', [7]),   // анфас v6_jump 0/1/3 в простое владелец запретил
   dazed: A6('v6_jump', [3]), scared: A6('v6_jump', [3]), shout: A6('v6_eat', [6]), climb: A6('v6_jump', [3]),
   eat0: A6('v6_eat', [0]), eat1: A6('v6_eat', [1]), eat2: A6('v6_eat', [2]), eat3: A6('v6_eat', [3]), eat4: A6('v6_eat', [4]), eat5: A6('v6_eat', [5]),
   roar: A6('v6_eat', [6]), kneel: A6('v6_eat', [7]), look: A6('v6_eat', [3]), py0: A6('v6_py', [0]), py1: A6('v6_py', [1, 2, 3, 2], 7), py2: A6('v6_py', [4]),
@@ -88,6 +89,7 @@ L6.Player = class extends Game.Player {
     this.animSet = this.hasWand ? 'valera6w' : 'valera6';
     if (this.spellT > 0) this.spellT -= dt;
     if (this.freeT > 0) this.freeT -= dt;
+    if (this.sunk) { this.animT += dt; this.vx = 0; this.vy = 0; this.crouch = false; return; }   // проваливается в пентаграмму (L6.Void)
     if (this.stuck) { this.stuckUpdate(dt, world); return; }
     super.update(dt, world);
   }
@@ -182,8 +184,11 @@ L6.Player = class extends Game.Player {
     const hit = this.inv > 0 && this.hurtT > 0 && !this.dead && !this.stuck;   // после удара — короткая красная вспышка, без мигания и прозрачности
     const sc = Number.isFinite(this.sc) && this.sc > 0.3 ? this.sc : 1;
     if (this.stuck) camX -= Math.sin(this.stuck.t * 40) * (1 + (this.stuck.jolt || 0) * 3);   // дёргается в кольцах
+    const vc = this.voidClip;   // края пентаграммы: снизу тело уходит в кольцо, сверху — вылезает из кольца
+    if (vc) { c.save(); c.beginPath(); if (vc.top) c.rect(vc.x - camX - 160, vc.y, 320, 500); else c.rect(vc.x - camX - 160, vc.y - 600, 320, 600); c.ellipse(vc.x - camX, vc.y, 46 * Math.max(1, sc * 0.8), 11, 0, 0, Math.PI * 2); c.clip(); }
     Spr.drawAnim(c, this.animSet, this.anim, this.animT, this.x - camX, this.y - camY, this.facing, { scale: sc });
     if (hit) Spr.drawAnim(c, this.animSet, this.anim, this.animT, this.x - camX, this.y - camY, this.facing, { scale: sc, flash: '#ff3030', alpha: 0.3 });
+    if (vc) c.restore();
   }
 };
 

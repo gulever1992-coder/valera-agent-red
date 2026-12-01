@@ -303,9 +303,9 @@ L7.Run = class {
     Spr.drawC(c, 'po7', 6, 218, 17, 0, 1.2); G.text('x' + pl.bones, 228, 13, { size: 8, color: pl.bones > 0 ? '#fff' : '#777' });
     // заметность
     const k = U.clamp(this.susp, 0, 1);
-    R(c, 254, 8, 150, 12, '#111'); R(c, 256, 10, 146, 8, '#1a2a1a');
-    R(c, 256, 10, Math.round(146 * k), 8, k < 0.4 ? '#e0c040' : k < 0.75 ? '#f08a30' : '#ff3020');
-    G.text(pl.hidden ? (pl.hidden.blown ? 'ВИДЕЛИ, КАК ТЫ ПРЯТАЛСЯ!' : 'СПРЯТАН') : k > 0 ? 'ТЕБЯ ЗАМЕЧАЮТ!' : pl.crouch ? 'КРАДЁШЬСЯ' : 'НЕЗАМЕТНОСТЬ', 329, 23, { align: 'center', size: 8, color: pl.hidden && !pl.hidden.blown ? '#8cf08c' : k > 0 ? '#ff8a6a' : '#c8d0d8' });
+    R(c, 254, 343, 150, 14, '#111'); R(c, 256, 345, 146, 10, '#1a2a1a');
+    R(c, 256, 345, Math.round(146 * k), 10, k < 0.4 ? '#e0c040' : k < 0.75 ? '#f08a30' : '#ff3020');
+    G.text(pl.hidden ? (pl.hidden.blown ? 'ВИДЕЛИ, КАК ТЫ ПРЯТАЛСЯ!' : 'СПРЯТАН') : k > 0 ? 'ТЕБЯ ЗАМЕЧАЮТ!' : pl.crouch ? 'КРАДЁШЬСЯ' : 'НЕЗАМЕТНОСТЬ', 329, 346, { align: 'center', size: 8, outline: true, color: pl.hidden && !pl.hidden.blown ? '#8cf08c' : k > 0 ? '#ff8a6a' : '#c8d0d8' });
     if (this.flags.camsB > 0) G.text('КАМЕРЫ ВЫКЛ: ' + Math.ceil(this.flags.camsB), W - 8, 40, { align: 'right', size: 8, color: '#8cf08c' });
     const task = this.map === 'sewer' ? 'Канализация: пройти к люку' : this.map === 'in' ? (this.flags.note ? 'Код замка: ' + this.code : 'Найти код от главного зала') : (pl.x < L7.FENCE_X ? 'Найти проход к зданию' : pl.x < L7.YARD_X ? 'Пробраться вдоль стены' : 'Во двор, к воротам');
     G.text(task, W - 8, 52, { align: 'right', size: 8, color: '#e8e0c8' });

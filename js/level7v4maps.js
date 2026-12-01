@@ -38,7 +38,7 @@ V4.MAPS.A = function (run) {
     Act('tv4', m + 228, -1, 'film'), Act('rep4', m + 262, -1, 'talk'), Act('richm4', m + 300, -1, 'talk'), Act('photo4', m + 336, -1, 'stand', { cam: 1 }),
   ].map(q => Object.assign(q, { tick: V4.crowdTick }));
   D.guards = [{ x: 1580, x1: 1180, x2: 1660, facing: -1, range: 150, sp: 30 }];
-  D.cars = null; D.carsA = [{ fr: 0, x: 420, y: H - 2 }, { fr: 2, x: 760, y: H - 2 }, { fr: 0, x: m + 250, y: H - 2 }];   // колёса видны целиком
+  D.cars = null; D.carsA = [{ fr: 0, x: m + 250, y: H - 2 }];   // у КПП стоит только фургон Стаса и Макса; колёса видны целиком
   D.drawFront = (c, cx, run) => { V4.drawFlashes(c, cx, run); if (run.flags.van) V4.drawBigVan(c, { x: D.van.x - cx, y: D.van.y, empty: true }, run.t); for (const q of D.carsA) V4.drawCar(c, q.fr, q.x - cx, q.y); };
   D.van = { x: 560, y: V4.GY + 46, mv: false, crew: false, door: false, idle: false };   // фургон Стаса и Макса стоит у КПП
   D.ints = [{ x: m, r: 26, label: 'спуститься в люк', act: r => { const pl = r.player; pl.controls = false; pl.crouch = false; r.near = null;
@@ -171,10 +171,10 @@ V4.MAPS.C = function (run) {
   // машины рисуем в проходе «cover» (перед Валерой) — переопределяем отрисовку реквизита
   D.drawCover = true;
   D.drawFront = (c, cx, run) => {
-    // вывеска над дверью: одна большая табличка (нарисована на стене), на ней надпись, горит ровно
-    const sx = D.doorX + 5 - cx;
-    const g = c.createRadialGradient(sx, 108, 6, sx, 108, 110); g.addColorStop(0, 'rgba(255,90,50,0.20)'); g.addColorStop(1, 'rgba(255,90,50,0)'); c.fillStyle = g; c.fillRect(sx - 110, 70, 220, 76);
-    G.text('ЦЕХ', sx, 107, { align: 'center', size: 11, color: '#ffb46a', outline: true }); G.text('СОРТИРОВКИ', sx, 122, { align: 'center', size: 11, color: '#ffb46a', outline: true });
+    // вывеска над дверью (Flow, tools/p6/build_heli.py)
+    const sx = D.doorX + 5 - cx, im = V4.img.sign_sort; if (sx < -160 || sx > W + 160) return;
+    if (im) c.drawImage(im, sx - 74, 76, 148, 148 * im.height / im.width);
+    const g = c.createRadialGradient(sx, 108, 6, sx, 108, 110); g.addColorStop(0, 'rgba(255,170,90,0.14)'); g.addColorStop(1, 'rgba(255,170,90,0)'); c.fillStyle = g; c.fillRect(sx - 110, 60, 220, 100);
   };
   D.ints = [
     { x: D.panelX, r: 26, label: 'взломать панель', cond: r => r.flags.bus && !r.flags.door, act: r => {

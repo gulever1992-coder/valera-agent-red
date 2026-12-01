@@ -1,6 +1,6 @@
 # Сжимает картинки assets/ в WebP (q92, альфа без потерь) рядом с оригиналом и пишет список js/webp_list.js.
 # Игра (G.loadImage) берёт .webp, если файл в списке, иначе — оригинал. Запускать после любой сборки ассетов.
-import os, json
+import os, json, time
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok, saved = [], 0
@@ -16,7 +16,11 @@ for dp, _, fs in os.walk(os.path.join(ROOT, 'assets')):
         if SKIP.get(rel) == os.path.getmtime(src) and not os.path.exists(dst): continue
         if not (os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src)):
             im = Image.open(src); im = im.convert('RGBA' if im.mode in ('RGBA', 'LA', 'P') else 'RGB')
-            im.save(dst, 'WEBP', quality=92, method=4, alpha_quality=100)
+            done = False
+            for _try in range(5):     # Windows иногда отдаёт Errno 22 на занятый файл — повторяем
+                try: im.save(dst, 'WEBP', quality=92, method=4, alpha_quality=100); done = True; break
+                except OSError: time.sleep(0.4)
+            if not done: print('не записан:', rel); continue
         if os.path.getsize(dst) < os.path.getsize(src) * 0.9:
             ok.append(rel); saved += os.path.getsize(src) - os.path.getsize(dst)
         else:

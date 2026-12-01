@@ -652,7 +652,7 @@ G.keycap = function (c, x, y, label, pulse = 0) {
 };
 Game.keyCaps = function (a) {
   const d = G.Input.lastDevice;
-  if (d === 'touch') return { move: ['L', 'R'], jump: ['A'], crouch: ['D'], punch: ['B'], upper: ['B', 'B', 'B'], throw: ['C'], climb: ['U'], switch: ['SW'] }[a];
+  if (d === 'touch' && G.Touch) return G.Touch.keyCaps(a);
   if (d === 'gamepad') return { move: ['L', 'R'], jump: ['A'], crouch: ['D'], punch: ['X'], upper: ['X', 'X', 'X'], throw: ['B'], climb: ['U'], switch: ['Y'] }[a];
   return { move: ['L', 'R'], jump: ['Z'], crouch: ['D'], punch: ['X'], upper: ['X', 'X', 'X'], throw: ['C'], climb: ['U'], switch: ['Q'] }[a];
 };
@@ -704,7 +704,7 @@ Game.Tutorial = class {
 // ---------- подсказки обучения ----------
 Game.keyName = function (a) {
   const d = G.Input.lastDevice;
-  if (d === 'touch') return { left: 'ВЛЕВО', right: 'ВПРАВО', jump: '[A]', punch: '[B]', throw: '[C]', up: 'ВВЕРХ', down: 'ВНИЗ', switch: '[SW]' }[a];
+  if (d === 'touch' && G.Touch) return G.Touch.keyName(a);
   if (d === 'gamepad') return { left: 'ВЛЕВО', right: 'ВПРАВО', jump: '(A)', punch: '(X)', throw: '(B)', up: 'ВВЕРХ', down: 'ВНИЗ', switch: '(Y)' }[a];
   return { left: 'СТРЕЛКИ', right: '(или A/D)', jump: '[Z]/[ПРОБЕЛ]', punch: '[X]', throw: '[C]', up: '[ВВЕРХ]', down: '[ВНИЗ]', switch: '[Q]' }[a];
 };

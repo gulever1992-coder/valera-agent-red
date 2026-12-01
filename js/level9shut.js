@@ -108,15 +108,15 @@
     M.shootProps = () => {};
     M.blast = () => {};
     // ---------- отрисовка ----------
-    const haze = (c, a) => { c.fillStyle = 'rgba(3,10,6,' + a + ')'; c.fillRect(0, 0, 640, 360); };
+    const haze = (c, a) => { c.fillStyle = 'rgba(3,10,6,' + a + ')'; c.fillRect(0, 0, G.VW, 360); };
     M.drawBack = (c, cx, cy) => {
-      c.fillStyle = '#030805'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = '#030805'; c.fillRect(0, 0, G.VW, 360);
       const fy = GY - cy, t = M.t;
-      const fim = L9.img.zFar; if (fim) { const h = fim.height / 2, w = fim.width / 2, y = clamp(-20 - cy * 0.05, 360 - h, 0); for (let x = -((cx * 0.1 % w) + w) % w; x < 640; x += w) c.drawImage(fim, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); }
+      const fim = L9.img.zFar; if (fim) { const h = fim.height / 2, w = fim.width / 2, y = clamp(-20 - cy * 0.05, 360 - h, 0); for (let x = -((cx * 0.1 % w) + w) % w; x < G.VW; x += w) c.drawImage(fim, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); }
       haze(c, 0.12);
       // дальний дым: медленно поднимается
       for (let i = 0; i < 6; i++) { const X = ((i * 190 - cx * 0.2) % 1140 + 1140) % 1140 - 120, u = ((t * 0.12 + i * 0.37) % 1); S(c, 'fxZ9', 'sm0', X, fy - 120 - u * 220, 0.9 + u, { a: 0.25 * (1 - u) }); }
-      const mim = L9.img.zMid; if (mim) { const h = 250, w = mim.width * h / mim.height, yb = fy - 6; for (let x = -((cx * 0.4 % w) + w) % w; x < 640; x += w) c.drawImage(mim, Math.floor(x), Math.round(yb - h), Math.ceil(w) + 1, h); }
+      const mim = L9.img.zMid; if (mim) { const h = 250, w = mim.width * h / mim.height, yb = fy - 6; for (let x = -((cx * 0.4 % w) + w) % w; x < G.VW; x += w) c.drawImage(mim, Math.floor(x), Math.round(yb - h), Math.ceil(w) + 1, h); }
       haze(c, 0.22);
     };
     const strip = (c, im, y, h, x0, x1) => { if (!im) return; const w = im.width * h / im.height; for (let x = Math.floor(x0 / w) * w; x < x1; x += w) c.drawImage(im, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); };
@@ -159,10 +159,10 @@
     M.drawOver = (c) => {
       const fb = M.fb, im = fb && L9.img[fb.img]; if (!im) return;
       const t = fb.t, i = Math.min(3, t / 1.8 | 0), u = (t % 1.8) / 1.8, a = clamp(Math.min(t / 0.4, (7.6 - t) / 0.4), 0, 1);
-      const pw = im.width / 2, ph = im.height / 2, sx = (i % 2) * pw, sy = (i / 2 | 0) * ph, z = 1.04 + u * 0.06, dw = 640 * z, dh = 360 * z;
-      c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, 640, 360);
-      c.drawImage(im, sx + 4, sy + 4, pw - 8, ph - 8, 320 - dw / 2 - (i % 2 ? 1 : -1) * u * 10, 180 - dh / 2, dw, dh);
-      const g = c.createRadialGradient(320, 180, 120, 320, 180, 380); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,0,0.75)'); c.fillStyle = g; c.fillRect(0, 0, 640, 360);
+      const pw = im.width / 2, ph = im.height / 2, sx = (i % 2) * pw, sy = (i / 2 | 0) * ph, z = 1.04 + u * 0.06, dw = G.VW * z, dh = G.VW / 640 * 360 * z;
+      c.save(); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, G.VW, 360);
+      c.drawImage(im, sx + 4, sy + 4, pw - 8, ph - 8, G.VW / 2 - dw / 2 - (i % 2 ? 1 : -1) * u * 10, 180 - dh / 2, dw, dh);
+      const g = c.createRadialGradient(G.VW / 2, 180, 120, G.VW / 2, 180, 440); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,0,0.75)'); c.fillStyle = g; c.fillRect(0, 0, G.VW, 360);
       c.restore();
     };
     M.drawHud = () => {};

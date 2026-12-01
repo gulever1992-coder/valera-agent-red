@@ -180,9 +180,11 @@ V4.MAPS.D = function (run) {
   };
   D.drawFront = (c, cx, r) => {
     const cy = r.camY || 0, pl = r.player, col = pimg('wall'), z = PS.wall, Im = I();
-    for (let n = 0; n < NF; n++) { const im = Im['fl' + (n + 1)]; if (im) for (const [x, w] of (LAY.occ[n] || [])) c.drawImage(im, x * 2, 0, w * 2, im.height, x - cx, T[n] - RM.top, w, RM.pitch); }   // простенки у проёмов — поверх персонажей: вошёл в проём, вышел из соседнего
+    const jamb = (n, x0, w, f) => f();   // простенки всегда поверх: Валера заходит в проём, гаснет за стеной и выходит из соседнего (pl.doorD -> level7v4run draw)
+    { let dd = 99; if (!pl.depthK && !r.hidePlayer) for (let n = 0; n < NF; n++) if (Math.abs(pl.y - T[n]) < 60) for (let m = 2; m < ROW[n].length; m++) { const q = ROW[n][m - 1]; dd = Math.min(dd, Math.abs(pl.x - (q[0] + q[1]))); } pl.doorD = dd; }
+    for (let n = 0; n < NF; n++) { const im = Im['fl' + (n + 1)]; if (im) for (const [x, w] of (LAY.occ[n] || [])) jamb(n, x, w, () => c.drawImage(im, x * 2, 0, w * 2, im.height, x - cx, T[n] - RM.top, w, RM.pitch)); }   // простенки у проёмов — поверх персонажей: вошёл в проём, вышел из соседнего
     if (col && z) for (let n = 0; n < NF; n++) for (let m = 0; m <= 4; m++) { const q = ROW[n][Math.min(m, 3)], x = m < 4 ? q[0] : q[0] + q[1], well = m === 4 || (m === 0 && n > 0 && n < 3);   // тонкие стены-перегородки в разрезе — поверх персонажей
-      c.drawImage(col, Math.round(x - z[0] / 2 - cx), T[n] - RM.top + (well && n % 2 === 0 ? 0 : 0), z[0], z[1]); }
+      jamb(n, x - z[0] / 2, z[0], () => c.drawImage(col, Math.round(x - z[0] / 2 - cx), T[n] - RM.top + (well && n % 2 === 0 ? 0 : 0), z[0], z[1])); }
     for (const p of PR) if (p.pl === 'f') drawProp(c, cx, p);   // передний план — поверх всех персонажей
     for (const p of PR) if (p.pl === 'n') drawProp(c, cx, p);   // ближний план
     c.save(); c.translate(0, cy);
@@ -217,7 +219,7 @@ V4.MAPS.D = function (run) {
       else { D.winFr = 4; if (t > 6.2) { r.flags.dDoor = 2; D.ds = null; } }
     } else if (r.flags.dDoor) { D.winFr = 4; D.winK = 1; D.winMix = 0.5 + 0.5 * Math.sin(G.t * 1.3); if (r.flags.dDoor === 1 && !r.level.scene) r.flags.dDoor = 2; }
     if (!r.caught && pl.onGround && !pl.auto && f > (r.flags.dCp || 0)) {   // чекпоинт — каждый новый этаж
-      r.flags.dCp = f; r.cp = { id: 'D', x: SX(ST[f - 1], TOPX), face: -ST[f - 1].dir }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko) }; FX.popText(pl.x, pl.y - 96, 'ЭТАЖ ' + (f + 1), '#8cf08c');
+      r.flags.dCp = f; r.cp = { id: 'D', x: SX(ST[f - 1], TOPX), face: -ST[f - 1].dir }; r.saved = { flags: Object.assign({}, r.flags), ko: new Set(r.ko), score: r.level.score, got: new Set(r.level.got || []), sec: r.level.stats.secrets, eggs: r.level.stats.eggs }; FX.popText(pl.x, pl.y - 96, 'ЭТАЖ ' + (f + 1), '#8cf08c');
     }
   };
   D.onLoad = r => {
@@ -416,8 +418,12 @@ V4.Boss = class {
   set(s, anim) { this.state = s; this.t = 0; this.anim = anim || s; this.animT = 0; }
   face(pl) { this.facing = Math.sign(pl.x - this.x) || this.facing; }
   fire(run, low) {
-    const y = this.y - (low ? 26 : this.air ? 50 : 56);
-    this.bullets.push({ x: this.x + this.facing * 30, y, vx: this.facing * 330, life: 2.2 }); this.flashT = 0.08; this.ammo--; Sound.play('shot'); G.shake(1.5, 0.05);
+    // пуля и вспышка — из дула (кадры boss4a 8/9 и 10), потом пуля плавно уходит на свою высоту попадания
+    const s = this.msc || 1, m = low ? [51, -59] : [45, -60], mx = this.x + this.facing * m[0] * s, my = this.y + m[1] * s;
+    const ty = this.y - (low ? 26 : this.air ? 50 : 56);
+    if (this.air) this.jfT = 0.25;
+    this.mz = [m[0] * s, m[1] * s];
+    this.bullets.push({ x: mx, y: my, ty, vx: this.facing * 330, life: 2.2 }); this.flashT = 0.08; this.ammo--; Sound.play('shot'); G.shake(1.5, 0.05);
   }
   think(run, pl) {
     const d = Math.abs(pl.x - this.x); this.face(pl);
@@ -440,6 +446,7 @@ V4.Boss = class {
       else if (this.y >= V4.GY) { this.y = V4.GY; this.air = false; this.set('land'); Sound.play('land'); G.shake(2, 0.1); } }
     else if (this.y < V4.GY && (this.x < this.table.x1 || this.x > this.table.x2)) { this.air = true; this.vy = 0; this.vx = 0; }
     this.x = U.clamp(this.x, 30, W - 30);
+    { const tb = this.table; if (tb && tb.solid && !this.air && this.y > tb.y + 1 && this.x + 13 > tb.x1 && this.x - 13 < tb.x2) this.x = this.x < (tb.x1 + tb.x2) / 2 ? tb.x1 - 13 : tb.x2 + 13; }   // твёрдый стол: сквозь не пройти, только запрыгнуть
     const S = this.state;
     if (S === 'sit' || S === 'wait') {}
     else if (S === 'idle') { this.anim = 'stand'; this.face(pl); if (this.t > (this.hp > 5 ? 0.7 : 0.45)) this.think(run, pl); }
@@ -449,7 +456,7 @@ V4.Boss = class {
     else if (S === 'run') { this.anim = 'run'; const tx = pl.x < W / 2 ? W - 80 : 80; this.facing = Math.sign(tx - this.x) || 1; this.x = U.approach(this.x, tx, 170 * dt); if (Math.abs(this.x - tx) < 4 || this.t > 1.6) this.set('idle'); }
     else if (S === 'prejump') { if (this.t > 0.3) { const onT = this.y < V4.GY - 1; const tx = onT ? (pl.x < W / 2 ? W - 90 : 90) : (this.table.x1 + this.table.x2) / 2;
         this.air = true; this.vy = -400; this.vx = (tx - this.x) / 0.85; this.set('jump'); this.jumpShot = !onT; } }
-    else if (S === 'jump') { this.anim = 'jump'; if (this.jumpShot && this.t > 0.3 && this.ammo > 0) { this.jumpShot = false; this.face(pl); this.fire(run, false); } }
+    else if (S === 'jump') { this.jfT = (this.jfT || 0) - dt; this.anim = this.jfT > 0 ? 'shoot' : 'jump'; if (this.jumpShot && this.t > 0.3 && this.ammo > 0) { this.jumpShot = false; this.face(pl); this.fire(run, false); } }
     else if (S === 'land') { this.anim = 'land'; if (this.t > 0.55) this.set('idle'); }
     else if (S === 'punch' || S === 'kick') { this.face(pl);
       if (!this.hitDone && this.t > 0.22) { this.hitDone = true; if (Math.abs(pl.x - this.x) < 60 && Math.abs(pl.y - this.y) < 40) { pl.hurt(S === 'kick' ? 14 : 10, this.x, run.world); G.shake(3, 0.12); } Sound.play('swing'); }
@@ -464,7 +471,7 @@ V4.Boss = class {
     else if (S === 'taunt') { if (this.t > 1.0) this.set('aim'); }
     else if (S === 'ko') { this.anim = 'ko'; }
     // пули
-    for (const b of this.bullets) { b.x += b.vx * dt; b.life -= dt; const pb = pl.box; if (!pl.dead && b.x > pb.x && b.x < pb.x + pb.w && b.y > pb.y && b.y < pb.y + pb.h) { b.life = 0; pl.hurt(9, b.x - b.vx * 0.1, run.world); } }
+    for (const b of this.bullets) { b.x += b.vx * dt; b.life -= dt; if (b.ty != null) b.y = U.approach(b.y, b.ty, 240 * dt); const pb = pl.box; if (!pl.dead && b.x > pb.x && b.x < pb.x + pb.w && b.y > pb.y && b.y < pb.y + pb.h) { b.life = 0; pl.hurt(9, b.x - b.vx * 0.1, run.world); } }
     this.bullets = this.bullets.filter(b => b.life > 0 && b.x > -40 && b.x < W + 40);
     // гранаты карри -> облако
     for (const n of this.nades) { n.t += dt; n.vy += 900 * dt; n.x += n.vx * dt; n.y += n.vy * dt; if (n.y >= V4.GY - 4) { n.done = true; this.smokes.push({ x: n.x, t: 0 }); Sound.play('boom'); G.shake(3, 0.2); } }
@@ -495,8 +502,8 @@ V4.Boss = class {
     if (this.state === 'eat') Spr.draw(c, 'bfx4', 14, this.x - cx + this.facing * 16, this.y - 46, this.facing, { scale: 0.35 });
     Spr.drawAnim(c, 'boss4', this.anim, this.animT, this.x - cx, this.y, this.facing);
     if (this.state === 'dizzy' && (G.t * 4 | 0) % 2) G.text('* * *', this.x - cx, this.y - 98, { align: 'center', size: 8, color: '#ffd84a' });
-    if (this.flashT > 0) Spr.draw(c, 'bfx4', 11, this.x - cx + this.facing * 44, this.y - (this.low ? 22 : 50), this.facing, { scale: 0.4 });
-    for (const b of this.bullets) Spr.draw(c, 'bfx4', 10, b.x - cx, b.y + 5, Math.sign(b.vx), { scale: 0.4 });
+    if (this.flashT > 0) { const mz = this.mz || [45, -60]; Spr.draw(c, 'bfx4', 11, this.x - cx + this.facing * (mz[0] + 8), this.y + mz[1] + 5.5, this.facing, { scale: 0.4 }); }
+    for (const b of this.bullets) Spr.draw(c, 'bfx4', 10, b.x - cx, b.y + 2.5, Math.sign(b.vx), { scale: 0.4 });
     for (const n of this.nades) Spr.draw(c, 'bfx4', 0, n.x - cx, n.y + 10, 1, { scale: 0.45 });
     if (this.state !== 'sit' && this.state !== 'wait') {
       const R = Art.R, bw = 200, bx = W / 2 - bw / 2, by = H - 26;
@@ -530,7 +537,6 @@ V4.sceneBossWin = function (level, run) {
     run.cardDrop = { x: b.x + 20, t: 0 }; Sound.play('coin');
     yield* Scene.moveTo(pl, b.x - 10, 90, 'walk');
     run.cardDrop = null; run.flags.card = 1; FX.popText(pl.x, pl.y - 100, 'КЛЮЧ-КАРТА!', '#ffd84a');
-    yield* say4('valera', 'Ключ-карта моя. Теперь — в главный зал, на лифте!', pl, 2.2);
     Music.play('stealth');
   };
 };

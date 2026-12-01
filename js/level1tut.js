@@ -69,7 +69,7 @@
       const pl = this.pl = new Game.Player(v.x, FL); pl.onGround = true; pl.controls = false; pl.facing = 1;
       if (!has('v1_crawl6')) pl.drawOpts = () => (pl.anim === 'crawl' || pl.anim === 'crawlIdle' ? { scale: 0.84 } : {});
       this.yurik = new G.Actor('yurik1', W + 40, FL, -1); this.yurik.headH = 90;
-      this.brick = null; this.warnT = 0; this.dodged = false; this.told = false;
+      this.brick = null; this.warnT = 0; this.dodged = false; this.told = false; this.aim = false; this.birdT = 0; this.nagT = 0; this.nagN = 0;
       // голубь на ящике у левой стены, чайка под потолком, голубь на полу
       this.birds = [new Bird('box', 123, 279, 1), new Bird('gull', 330, FL - 185, 1), new Bird('floor', 470, FL, -1)];
       if (!G.portraits.yurik1) G.loadImage(has('yurik1') ? 'assets/spr/p_yurik1.png' : 'assets/spr/p_yurik.png').then(im => { G.portraits.yurik1 = im; }).catch(() => {});
@@ -88,13 +88,14 @@
         G.say(this.yurik, NUM[this.n] || this.n + '!', 0.7);
       }
     }
-    dropBrick(x, y) { this.brick = { x: U.clamp(x, 24, W - 40), y: Math.min(y, this.FL - 6), vy: 0, r: 0, rest: false }; }
+    dropBrick(x, y) { this.brick = { x: U.clamp(x, 28, Math.min(W - 40, this.maxX - 10)),   // всегда там, куда Валера дойдёт
+ y: Math.min(y, this.FL - 6), vy: 0, r: 0, rest: false }; }
     attack(hb, atk, pl) {
       if (this.step !== 'birds') return;
       for (const b of this.birds) {
         if (b.dead || b.type !== 'floor' || atk.hit.has(b) || !U.overlap(hb, b.box)) continue;
         atk.hit.add(b);
-        if (atk.low) b.kill(pl.facing); else b.startle();
+        if (atk.low) b.kill(pl.facing); else { b.startle(); this.nag('high'); }
       }
     }
     update(dt) {
@@ -142,8 +143,38 @@
         }
         wd.projs = wd.projs.filter(p => !p.dead);
         const only = this.left === 1 && !this.birds[2].dead;
-        if ((this.dodged || only) && !this.told) { this.told = true; G.say(this.yurik, 'Этого кирпичом не возьмёшь! Присядь и дай кулаком!', 3.2); }
+        if ((this.dodged || only) && !this.told) { this.told = true; this.nagT = 7; G.say(this.yurik, 'Этого кирпичом не возьмёшь! Присядь и дай кулаком!', 3.2); }
+        // игрок тупит с голубем на полу — Юрик подсказывает прямо, раз в несколько секунд
+        this.birdT += dt;
+        const fb = this.birds[2];
+        if (!fb.dead && (this.told || this.birdT > 30)) {
+          if (!this.told) { this.told = true; this.nagT = 7; G.say(this.yurik, 'Голубя на полу кирпичом не взять! Присядь и дай кулаком!', 3.2); }
+          else if ((this.nagT -= dt) <= 0) this.nag();
+        }
       }
+    }
+    nag(kind) {   // прямые подсказки Юрика про голубя на полу
+      if (kind === 'high') { if (this.nagT > 4.5) return; G.say(this.yurik, 'Выше головы машешь! Присядь — и тогда бей!', 2.6); this.nagT = 7; return; }
+      const fb = this.birds[2], pl = this.pl, far = Math.abs(pl.x - fb.x) > 40;
+      const L = far
+        ? ['Валера, иди к голубю на полу! Подойди вплотную.', 'Вон он, на полу сидит! Подойди к голубю.']
+        : pl.weapon === 'bricks' && pl.ammo.bricks > 0
+          ? ['Убери кирпич! Переключись на кулак.', 'Кулаком его, Валера, кулаком! Кирпич убери.']
+          : ['Присядь! И прямо из приседа — кулаком!', 'Зажми вниз и бей! Он низко сидит!'];
+      G.say(this.yurik, L[this.nagN++ % L.length], 3.0); this.nagT = 6.5;
+    }
+    // прицел над птицей: «сюда кидать» (интерфейс)
+    target(c, b) {
+      if (b.dead) return;
+      const x = Math.round(b.x), y = Math.round(b.type === 'gull' ? b.y - 22 : b.y - 32), r = 7 + Math.sin(G.t * 6) * 1.2;
+      c.save(); c.lineWidth = 3; c.strokeStyle = '#111';
+      for (let k = 0; k < 2; k++) {
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.moveTo(x - r - 4, y); c.lineTo(x - r + 3, y); c.moveTo(x + r - 3, y); c.lineTo(x + r + 4, y);
+        c.moveTo(x, y - r - 4); c.lineTo(x, y - r + 3); c.moveTo(x, y + r - 3); c.lineTo(x, y + r + 4); c.stroke();
+        c.lineWidth = 1.5; c.strokeStyle = '#ff3a2a';
+      }
+      c.fillStyle = '#ff3a2a'; c.fillRect(x - 1, y - 1, 2, 2); c.restore();
     }
     // мир: птицы, Юрик, кирпич, Валера, снаряды
     draw(c) {
@@ -156,6 +187,7 @@
         Art.item(c, 'brick', br.x, br.y, br.r, 1.3);
         if (br.rest && this.step === 'birds' && this.pl.ammo.bricks <= 0) this.arrow(c, br.x, br.y - 16);
       }
+      if (this.aim) for (const b of this.birds) if (b.type !== 'floor' || !this.told) this.target(c, b);
       if (this.live) this.pl.draw(c, 0, 0);
       for (const p of this.world.projs) p.draw(c, 0, 0);
       if (this.step === 'crawl') this.arrow(c, this.goalX + 8, this.FL - 104);
@@ -246,14 +278,14 @@
     pl.forcePose = null;
     y.setAnim('point');
     yield* Scene.say('yurik1', 'О, кирпич! Очень кстати. Подними этот кирпич и убери этих птиц — весь цех загадили!', y);
-    T.birds.forEach(b => b.startle());
+    T.birds.forEach(b => b.startle()); T.aim = true;
     yield* Scene.moveTo(y, 500, 95, 'walk');
     y.facing = -1; y.setAnim('arms');
     // 5. птицы
     T.maxX = 584;
     T.begin('birds', 3);
     yield () => T.left === 0;
-    T.stop(); Sound.play('checkpoint');
+    T.stop(); T.aim = false; Sound.play('checkpoint');
     yield 0.9;
     pl.facing = 1;
     y.setAnim('ok');

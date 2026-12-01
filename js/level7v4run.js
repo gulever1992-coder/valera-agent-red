@@ -6,7 +6,7 @@
 V4.Player = class extends L7.Player {
   constructor(x, y) { super(x, y); this.barkT = 0; this.barkAnim = 0; this.seq = null; this.crawlSpeed = 58; }
   update(dt, world) {
-    const run = world.run, I = G.Input;
+    const run = this.run = world.run, I = G.Input;
     if (this.barkT > 0) this.barkT -= dt;
     if (run.level.scene || run.hidePlayer || !this.controls) { this.idleT = 0; this.idle = null; }   // в катсценах без кривляний
     if (this.seq) return this.updateSeq(dt, run, I);
@@ -63,20 +63,67 @@ V4.Player = class extends L7.Player {
       world.run.noise(this.x, this.y, 110, 'bark'); return;
     }
     if (ctl && I.pressed('throw') && !world.run.D.throws) return;   // гаек/костей в v4 нет
+    if (world.run.flags.rifle && !this.crouch) { if (ctl && I.held('punch') && !(this.fireT > 0)) this.fireRifle(world.run); return; }   // с автоматом — стреляет вместо кулаков
     super.attackUpdate(dt, world, ctl, I);
   }
+  fireRifle(run) {
+    this.fireT = 0.14; this.fireA = 0.1; Sound.play('shot'); run.level.stats.shots = (run.level.stats.shots || 0) + 1;
+    const d = this.facing, mx = this.x + d * 40, my = this.y - 58; let hit = null, hx = mx + d * 640;
+    for (const g of run.guards) { if (!g.alive || Math.abs(g.y - this.y) > 44) continue; const dx = (g.x - this.x) * d; if (dx < 0 || dx > 640 || run.wallBetween(this.x, g.x)) continue; if (!hit || dx < (hit.x - this.x) * d) hit = g; }
+    if (hit) { hx = hit.x; hit.ko(); run.ko.add(hit.id); (run.killed || (run.killed = new Set())).add(hit.id); run.level.stats.kills++; run.world.addScore(300); FX.popText(hit.x, hit.y - 110, 'ВЫРУБЛЕН! +300', '#8cf08c'); G.shake(2, 0.1); if (run.D.onKO) run.D.onKO(run, hit); }
+    (this.tr || (this.tr = [])).push({ x0: mx, x1: hx, y: my, t: 0 });
+  }
   choosePose(dt) {
+    if (this.fireT > 0) this.fireT -= dt; if (this.fireA > 0) this.fireA -= dt; if (this.pickT > 0) this.pickT -= dt;
+    if (this.tr) { for (const t of this.tr) t.t += dt; this.tr = this.tr.filter(t => t.t < 0.08); }
     if (this.barkAnim > 0) { this.barkAnim -= dt; return this.setAnim('bark4'); }
     super.choosePose(dt);
   }
   drawOpts() { return this.anim === 'crouch' || this.anim === 'sneak' ? { scale: 0.84 } : {}; }   // на четвереньках — в тех же пропорциях, что и стоя
   draw(c, camX, camY) {
-    if (this.depthK > 0) { const k = this.depthK, x = this.x - camX, y = this.y - (camY || 0) - 9 * k, o = { scale: 1 - 0.15 * k };   // в проёме: глубже, мельче, темнее
-      Spr.drawAnim(c, this.animSet, this.anim, this.animT, x, y, this.facing, o); Spr.drawAnim(c, this.animSet, this.anim, this.animT, x, y, this.facing, { scale: o.scale, flash: '#05080a', alpha: 0.82 * k }); return; }
     if (this.seq && this.seq.phase === 'hid') return;   // внутри — не видно
+    const rf = this.hasRifle();
+    const dd = this.doorD == null ? 99 : this.doorD;
+    if (!(this.depthK > 0) && dd < 34) {   // сквозной проём между комнатами: уходит в темноту дверного проёма, за стеной не виден, выходит из соседнего
+      const a = U.clamp((dd - 7) / 13, 0, 1); if (a <= 0) return;
+      this.depthK = U.clamp((34 - dd) / 22, 0, 1); c.save(); c.globalAlpha *= a; this.draw(c, camX, camY); c.restore(); this.depthK = 0; return;
+    }
+    if (this.depthK > 0) { const k = this.depthK, x = this.x - camX, y = this.y - (camY || 0) - 9 * k, o = { scale: 1 - 0.15 * k };   // в проёме: глубже, мельче, темнее
+      if (rf) { c.save(); c.filter = 'brightness(' + (1 - 0.8 * k).toFixed(2) + ')'; this.drawRifle(c, camX, (camY || 0) + 9 * k, o.scale); c.restore(); return; }
+      Spr.drawAnim(c, this.animSet, this.anim, this.animT, x, y, this.facing, o); Spr.drawAnim(c, this.animSet, this.anim, this.animT, x, y, this.facing, { scale: o.scale, flash: '#05080a', alpha: 0.82 * k }); return; }
     if (this.clipY != null) { const y = this.clipY; this.clipY = null; c.save(); c.beginPath(); c.rect(0, -2000, W, y - (camY || 0) + 2000); c.clip(); this.draw(c, camX, camY); c.restore(); this.clipY = y; return; }   // уходит в люк
+    if (rf || this.pickT > 0.3) { this.drawRifle(c, camX, camY); return; }
     if (this.hidden && this.hidden.kind === 'cover') { super.draw(c, camX, camY); return; }
     Game.Player.prototype.draw.call(this, c, camX, camY);
+  }
+  hasRifle() { const run = this.run; return !!(run && run.flags.rifle && L9.img && L9.img.vAim9 && L9.img.vRun9); }
+  // после главаря Валера НИКОГДА не выпускает автомат: все позы — кадры ур.9 (стойка, бег, лестница, прыжок, приклад, ранение, лазанье)
+  riflePose() {
+    const a = this.anim, t = this.animT, mx = this.x - (this.rpx == null ? this.x : this.rpx), my = this.y - (this.rpy == null ? this.y : this.rpy);
+    this.rpx = this.x; this.rpy = this.y; if (Math.abs(my) > 0.05) this.rdy = my;
+    const moving = Math.abs(mx) > 0.15 || Math.abs(this.vx) > 8, fire = this.fireA > 0;
+    if (this.pickT > 0) return ['vAim9', 'crouch'];
+    if (/^(climb|hang)/.test(a)) return ['vClimb9', 'c' + ((t * 8 | 0) % 4)];
+    if (a === 'ko' || a === 'tied') return ['vClimb9', 'down'];
+    if (a === 'hurt' || a === 'dazed' || a === 'kicked') return ['vClimb9', 'stagger'];
+    if (/^(jab|cross|upper|chop|throw|kick4)/.test(a)) return ['vRoll9', 'butt' + Math.min(3, t * 12 | 0)];   // удар прикладом
+    if (this.onFlight) return ['vRunUD9', ((this.rdy || 0) < 0 ? 'u' : 'd') + (moving || Math.abs(my) > 0.05 ? (t * 10 | 0) % 4 : 0)];   // марш лестницы
+    if (!this.onGround && !this.auto) return ['vJump9', this.vy < 0 ? 'rise' : 'fallDown'];
+    if (a === 'land') return ['vJump9', 'land'];
+    if (/^(crouch|sneak|wall|peek|crawl|duckRun|squeeze4)/.test(a) || (this.hidden && this.hidden.kind === 'cover')) return ['vAim9', fire ? 'crouchFire' : 'crouch'];
+    if (a === 'handsUp') return ['vAim9', 'up'];
+    if (moving || a === 'walk' || a === 'run') return ['vRun9', 'r' + ((t * 12 | 0) % 8)];
+    return ['vAim9', fire ? 'fire' : 'stand'];
+  }
+  drawRifle(c, camX, camY, sc = 1) {
+    const x = this.x - camX, y = this.y - (camY || 0);
+    if (!this.hasRifle()) { Spr.drawAnim(c, this.animSet, 'crouch', this.animT, x, y, this.facing, { scale: 0.84 }); return true; }   // нагнулся за автоматом
+    if (this.inv > 0 && (performance.now() / 62 | 0) % 2) return true;
+    const [sh, fr] = this.riflePose();
+    L9.spr(c, sh, fr, x, y + 1, sc, { flip: this.facing < 0 });
+    for (const t of this.tr || []) { const cx = (t.x0 + t.x1) / 2 - camX; L9.spr(c, 'fxL9', 'tracer', cx, t.y - (camY || 0), Math.abs(t.x1 - t.x0) / 94, { sy: 0.4, a: 1 - t.t / 0.08 }); }
+    if (this.fireA > 0.05) L9.spr(c, 'fxL9', 'muzzle', x + this.facing * 42 * sc, y - (fr === 'crouchFire' ? 38 : 58) * sc, 0.5 * sc, { flip: this.facing < 0 });
+    return true;
   }
 };
 
@@ -282,7 +329,7 @@ V4.Run = class {
     this.covers = (D.props || []).filter(p => p.cover).map(p => ({ x1: p.x - (p.cw || 30), x2: p.x + (p.cw || 30), y: p.gy != null ? p.gy : V4.GY }));
     this.items = [];
     wd.cam.x = U.clamp(x - W / 2, 0, Math.max(0, D.w - W)); wd.cam.y = 0;
-    this.cp = { id, x, face }; this.saved = { flags: Object.assign({}, this.flags), ko: new Set(this.ko) };
+    this.cp = { id, x, face }; this.saved = { flags: Object.assign({}, this.flags), ko: new Set(this.ko), score: this.level.score, got: new Set(this.level.got || []), sec: this.level.stats.secrets, eggs: this.level.stats.eggs };
     if (D.music !== false) Music.play(this.enemies.length ? 'fight' : 'stealth');
     if (this.arrive) { const a = this.arrive; this.arrive = null; a(pl, this); }
     this.boss = null; this.bossHint = 0; this.bossWon = false; this.cardDrop = null; this.arrow = null;
@@ -310,7 +357,7 @@ V4.Run = class {
       if (!g.alive || g.state === 'stagger') continue;
       const dx = pl.x - g.x;
       if (Math.abs(dx) < 58 && Math.abs(pl.y - g.y) < 44 && (Math.sign(dx) === -g.facing || g.state === 'sleep') && g.see < 0.6) {
-        g.ko(); this.ko.add(g.id); this.level.stats.kills++; this.world.addScore(300);
+        g.ko(); this.ko.add(g.id); (this.killed || (this.killed = new Set())).add(g.id); this.level.stats.kills++; this.world.addScore(300);
         Sound.play('hit'); G.hitStop = 0.06; G.shake(3, 0.15); FX.popText(g.x, g.y - 110, 'ВЫРУБЛЕН! +300', '#8cf08c');
         pl.facing = Math.sign(g.x - pl.x) || pl.facing; if (Math.random() < 0.6) G.say(pl, U.choice(['Спокойной ночи.', 'Тихо-тихо...', 'Отдохни, служивый.', 'Стропальщики не сдаются.']), 1.2);
         if (this.D.onKO) this.D.onKO(this, g);
@@ -364,7 +411,7 @@ V4.Run = class {
   }
   respawn() {
     this.caught = null; this.susp = 0; this.mg = null; this.level.stats.deaths++;
-    this.flags = Object.assign({}, this.saved.flags); this.ko = new Set(this.saved.ko);
+    this.flags = Object.assign({}, this.saved.flags); if (this.saved.score != null) this.level.score = this.saved.score; if (this.saved.got) { this.level.got = new Set(this.saved.got); this.level.stats.secrets = this.saved.sec; this.level.stats.eggs = this.saved.eggs; } this.ko = new Set([...this.saved.ko].filter(id => !(this.killed && this.killed.has(id)))); this.killed = new Set(); // вырубленные охранники снова на постах
     const cp = this.cp; this.player = null; this.load(cp.id, cp.x, cp.face);
     G.say(this.player, U.choice(['Еле вырвался! Теперь потише.', 'Наручники у них китайские. Ещё разок!', 'Сбежал из автозака. Аккуратнее...']), 2);
   }
@@ -513,8 +560,8 @@ V4.Run = class {
     const R = Art.R, pl = this.player, k = U.clamp(this.susp, 0, 1);
     Game.drawHUD(c, pl, this.world);
     if (!this.enemies.length && !this.boss) {
-      R(c, 245, 8, 150, 12, '#111'); R(c, 247, 10, 146, 8, '#1a2a1a'); R(c, 247, 10, Math.round(146 * k), 8, k < 0.4 ? '#e0c040' : k < 0.75 ? '#f08a30' : '#ff3020');
-      G.text(pl.seq && pl.seq.phase === 'hid' ? 'СПРЯТАН' : k > 0 ? 'ТЕБЯ ЗАМЕЧАЮТ!' : pl.crouch ? 'НА ЧЕТВЕРЕНЬКАХ' : 'НЕЗАМЕТНОСТЬ', 320, 23, { align: 'center', size: 8, color: pl.seq ? '#8cf08c' : k > 0 ? '#ff8a6a' : '#c8d0d8' });
+      R(c, 245, 343, 150, 14, '#111'); R(c, 247, 345, 146, 10, '#1a2a1a'); R(c, 247, 345, Math.round(146 * k), 10, k < 0.4 ? '#e0c040' : k < 0.75 ? '#f08a30' : '#ff3020');
+      G.text(pl.seq && pl.seq.phase === 'hid' ? 'СПРЯТАН' : k > 0 ? 'ТЕБЯ ЗАМЕЧАЮТ!' : pl.crouch ? 'НА ЧЕТВЕРЕНЬКАХ' : 'НЕЗАМЕТНОСТЬ', 320, 346, { align: 'center', size: 8, outline: true, color: pl.seq ? '#8cf08c' : k > 0 ? '#ff8a6a' : '#c8d0d8' });
     }
     this.drawMarks(c);
     if (this.hint && !this.near && !this.caught && !this.mg) Game.drawHint(c, this.hint, this.hintA);

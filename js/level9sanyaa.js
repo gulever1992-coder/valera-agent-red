@@ -243,7 +243,7 @@
     // ---------- заставка финала: пол раздвигается, из шахты поднимается капсула-лифт, Валера заходит, капсула уходит под пол ----------
     M.endScript = function* () {
       const P = L9.PARTS.lab, D = 0.016, L = M.lift = { op: 0, up: 0, door: 0, down: 0, lit: 0, inside: 0 };
-      P.vx = 0; P.st = 'stand'; P.foes = []; P.ebul = []; M.camT = WS_X - 320; yield 0.5;
+      P.vx = 0; P.st = 'stand'; P.foes = []; P.ebul = []; M.camT = WS_X - G.VW / 2; yield 0.5;
       Sound.play('crane'); G.shake(2, 0.9); for (let t = 0; t < 1; t += D) { L.op = t; yield D; } L.op = 1;
       yield 0.2; for (let t = 0; t < 1.8; t += D) { L.up = t / 1.8; yield D; } L.up = 1; Sound.play('clank'); G.shake(2, 0.2);
       L.lit = 1; Sound.play('confirm'); yield 0.5; Sound.play('door'); for (let t = 0; t < 0.6; t += D) { L.door = t / 0.6; yield D; } L.door = 1; yield 0.3;
@@ -261,38 +261,38 @@
     // слой-лента: повтор по x; v0..v1 — какая часть картинки по высоте берётся; низ куска на высоте Ybot мира (в своей глубине k)
     const tileX = (c, n, w, h, X, Ybot, k, cx, cy, v0 = 0, v1 = 1) => {
       const im = L9.img[n]; if (!im) return; const [x, y] = lay(X, Ybot, k, cx, cy), hh = h * (v1 - v0); if (y < 0 || y - hh > 360) return;
-      for (let xx = ((x % w) + w) % w - w; xx < 640; xx += w) c.drawImage(im, 0, im.height * v0, im.width, im.height * (v1 - v0), Math.floor(xx), Math.round(y - hh), Math.ceil(w) + 1, hh);
+      for (let xx = ((x % w) + w) % w - w; xx < G.VW; xx += w) c.drawImage(im, 0, im.height * v0, im.width, im.height * (v1 - v0), Math.floor(xx), Math.round(y - hh), Math.ceil(w) + 1, hh);
       return [x, y];
     };
-    const haze = (c, a) => { c.fillStyle = 'rgba(3,8,12,' + a + ')'; c.fillRect(0, 0, 640, 360); };
+    const haze = (c, a) => { c.fillStyle = 'rgba(3,8,12,' + a + ')'; c.fillRect(0, 0, G.VW, 360); };
     // фон — как в цехе (вторая часть уровня): каждый план на своей глубине и в родном разрешении картинки (без растяжения), между планами дымка;
     // планы «стоят» каждый на своём полу: чем дальше слой, тем меньше он смещается за камерой по x и по y
     M.drawBack = (c, cx, cy) => {
-      c.fillStyle = '#03070a'; c.fillRect(0, 0, 640, 360);
+      c.fillStyle = '#03070a'; c.fillRect(0, 0, G.VW, 360);
       const t = T(), fy = GY - cy;     // экранная высота пола
       // 1) дальний зал пещеры (бесшовный, повтор по x): почти неподвижен
-      const fim = L9.img.saFar; if (fim) { const h = fim.height / 2, w = fim.width / 2, y = clamp(-12 - (cy - 50) * 0.05, 360 - h, 0); for (let x = -((cx * 0.1 % w) + w) % w; x < 640; x += w) c.drawImage(fim, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); }
+      const fim = L9.img.saFar; if (fim) { const h = fim.height / 2, w = fim.width / 2, y = clamp(-12 - (cy - 50) * 0.05, 360 - h, 0); for (let x = -((cx * 0.1 % w) + w) % w; x < G.VW; x += w) c.drawImage(fim, Math.floor(x), Math.round(y), Math.ceil(w) + 1, h); }
       haze(c, 0.14);
       // 2) вдали по середине пещеры — конвейер, по нему едут капсулы с телами
       { const k = 0.22, sy = 36 + (fy - 300) * k, rim = L9.img.saRail;
         if (sy > -40 && sy < 420) {
-          if (rim) { const rh = 7, rw = rim.width * rh / rim.height; for (let xx = -((cx * k) % rw) - rw; xx < 640; xx += rw) c.drawImage(rim, Math.floor(xx), Math.round(sy - rh / 2), Math.ceil(rw) + 1, rh); }
+          if (rim) { const rh = 7, rw = rim.width * rh / rim.height; for (let xx = -((cx * k) % rw) - rw; xx < G.VW; xx += rw) c.drawImage(rim, Math.floor(xx), Math.round(sy - rh / 2), Math.ceil(rw) + 1, rh); }
           for (let i = 0; i < 16; i++) { const X = ((i * 112.5 + t * 20) % 1800 + 1800) % 1800 - 300, px = X - cx * k; if (px > -40 && px < 680) S(c, 'vatA9', 'c' + ((t * 3 + i | 0) % 4), px, sy + 52, 0.28, { a: 0.65 }); }
         } }
       haze(c, 0.16);
       // 3) средний план: ряд чанов, капсул и шаровых цистерн на своём полу (k 0.35)
-      { const im = L9.img.saMid; if (im) { const h = 270, w = im.width * h / im.height, yb = 318 + (fy - 300) * 0.35; if (yb - h < 360) for (let x = -((cx * 0.35 % w) + w) % w; x < 640; x += w) c.drawImage(im, Math.floor(x), Math.round(yb - h), Math.ceil(w) + 1, h); } }
+      { const im = L9.img.saMid; if (im) { const h = 270, w = im.width * h / im.height, yb = 318 + (fy - 300) * 0.35; if (yb - h < 360) for (let x = -((cx * 0.35 % w) + w) % w; x < G.VW; x += w) c.drawImage(im, Math.floor(x), Math.round(yb - h), Math.ceil(w) + 1, h); } }
       haze(c, 0.24);
       // 4) пар из предохранительных клапанов цистерн среднего плана
       { const im = L9.img.saMid; if (im) { const h = 270, w = im.width * h / im.height, yb = 318 + (fy - 300) * 0.35, ox = -((cx * 0.35 % w) + w) % w;
-        for (let x = ox; x < 640 + w; x += w) for (const [fx, fy2, vi] of [[0.12, 0.42, 0], [0.62, 0.36, 1], [0.86, 0.4, 2]]) { const v = M.vent[(vi + ((x / w | 0) & 1) * 3) % M.vent.length]; if (v.t < 0) continue;
+        for (let x = ox; x < G.VW + w; x += w) for (const [fx, fy2, vi] of [[0.12, 0.42, 0], [0.62, 0.36, 1], [0.86, 0.4, 2]]) { const v = M.vent[(vi + ((x / w | 0) & 1) * 3) % M.vent.length]; if (v.t < 0) continue;
           S(c, 'steam9', 's' + Math.min(7, v.t / 1.3 * 8 | 0), x + fx * w, yb - h + fy2 * h - 18, 0.42, { a: 0.55 }); } } }
       haze(c, 0.1);
     };
     // ближний план (быстрее мира): сталактиты у потолка, скальные колонны у стен, камни у пола — части кадра saNear
     M.drawOver = (c, cx, cy) => {
       const im = L9.img.saNear; if (!im) return; const iw = im.width, ih = im.height, k = 1.3;
-      const part = (sx, sy, sw, sh, X, Y, w, ax, ay) => { const h = sh * w / sw, [x, y] = lay(X, Y, k, cx, cy), dx = x - ax * w, dy = y - ay * h; if (dx > 640 || dx + w < 0 || dy > 360 || dy + h < 0) return; c.drawImage(im, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(w), Math.round(h)); };
+      const part = (sx, sy, sw, sh, X, Y, w, ax, ay) => { const h = sh * w / sw, [x, y] = lay(X, Y, k, cx, cy), dx = x - ax * w, dy = y - ay * h; if (dx > G.VW || dx + w < 0 || dy > 360 || dy + h < 0) return; c.drawImage(im, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(w), Math.round(h)); };
       part(0, 0, iw * 0.2, ih, -30, 560, 150, 0.5, 0.5); part(iw * 0.8, 0, iw * 0.2, ih, W + 30, 560, 150, 0.5, 0.5);     // колонны у стен
     };
     const isl = (c, s) => { const [fw, fh] = L9.size('isl9', s.fr), k = s.w / fw * 1.04; S(c, 'isl9', s.fr, s.x + s.w / 2, s.y - 14 + fh * k * 0.85, k, { sy: 0.85 }); };
@@ -377,7 +377,7 @@
         S(c, 'fxL9', 'spark', k.x, k.y - 14, 0.4 + Math.sin(k.t * 5) * 0.08, { add: 1 }); S(c, 'pick9', k.kind, k.x, k.y - 16 + bob, 1); }
     };
     M.drawFront = (c, P) => { if (P.web > 0) S(c, 'afx9', P.web > 0.45 ? 'cocoon' : 'cocoonT', P.x, P.y - 42, 1, { add: 1, a: 0.9 }); };
-    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (BATS.length - M.left()) + ' / ' + BATS.length, 320, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
+    M.drawHud = (c, P) => { if (M.fight && !M.fin) G.text('АККУМУЛЯТОРЫ: ' + (BATS.length - M.left()) + ' / ' + BATS.length, G.VW / 2, 30, { align: 'center', size: 8, color: '#7fe0c0', outline: true }); };
     return M;
   };
 })();

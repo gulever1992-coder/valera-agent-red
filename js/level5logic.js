@@ -5,7 +5,7 @@ const L5R = { lines: ['Подвинься, колхоз!', 'Я трезвый к
 L5.Level = class {
   constructor() {
     this.id = 5; this.stats = { time: 0, dmg: 0, kills: 0, deflect: 0, secrets: 0, food: 0, deaths: 0 }; this.score = 0;
-    this.mode = null; this.cam = { x: 0, y: 0 }; this.zoom = 1; this.smashed = false; this.cp = L5.S_START; this.titleT = 0; this.titleText = '';
+    this.mode = null; this.cam = { x: 0, y: 0 }; this.zoom = 1; this.smashed = false; this.cp = L5.S_START; this.cpScore = 0; this.cpSnap = { ammo: 120, sec: 0, bg: {} }; this.titleT = 0; this.titleText = '';
     this.cars = []; this.wrecks = []; this.bullets = []; this.ebullets = []; this.clouds = []; this.pick = []; this.decals = []; this.skids = []; this.delayed = []; this.ramps = [];
     this.aim = 0; this.ammo = 120; this.fireT = 0; this.shotN = 0; this.nameIdx = -1; this.t = 0; this.race = null; this.gasCd = 0;
     this.bossesDone = {}; this.rbDone = {};
@@ -43,7 +43,7 @@ L5.Level = class {
     this.badgeGot = this.badgeGot || {};
     [0.22, 0.4, 0.78].forEach((f, i) => { const q = Math.round(L5.LEN * f); if (this.badgeGot[i] || q < s + 200) return; const a = L5.at(q, { lane: (i - 1) * 28 }); this.pick.push({ x: a.x, y: a.y, kind: 'badge', bi: i, t: 0 }); });
     this.nameIdx = -1;
-    if (!o.silent) { this.mode = 'drive'; Music.play('chase'); this.hint = 7; }
+    if (!o.silent) { this.mode = 'drive'; Music.play('chase'); this.hint = 0; if (typeof Pager !== 'undefined') Pager.tip('Стрелки — руль. Пробел — ручник. X — Вова стреляет. C — газовая граната. Q — гудок.'); }   // подсказка управления — в пейджер (бегущая строка внизу нечитабельна)
     for (let i = 0; i < 2 && !o.silent && s < L5.S_MATCH - 700; i++) this.spawnCop('patrol', true);
     if (!o.silent && s > L5.S_MATCH - 300) this.spawned = 99;
     this.fillTraffic(true);
@@ -563,6 +563,8 @@ L5.Level = class {
     FX.update(dt); G.updateBubbles(dt);
   }
   respawn() {
+    if (this.cpScore != null) this.score = this.cpScore;   // очки — как на контрольной точке
+    if (this.cpSnap) { this.ammo = this.cpSnap.ammo; this.stats.secrets = this.cpSnap.sec; this.badgeGot = Object.assign({}, this.cpSnap.bg); }   // патроны и значки — тоже
     if (this.raceStarted) { this.startRaceSetup(); return; }
     // события впереди контрольной точки должны повториться
     const cp = this.cp, bd = this.bossesDone || {}, rb = this.rbDone || {};
@@ -631,11 +633,11 @@ L5.Level = class {
       this.spawnCop(type, Math.random() < 0.7); this.copTimer = racing ? U.rand(4, 7) : U.rand(2.5, 5);
     }
     if (!racing) {
-      for (const ps of [5500, 7300]) if (!this.bossesDone['sup' + ps] && pl.s > ps - 900 && pl.s < ps) { this.bossesDone['sup' + ps] = 1; for (const [k, ln] of [['wrench', -26], ['ammo', 0], ['ammo', 26], ['nitro', 0]]) { const a = L5.at(ps + (k === 'nitro' ? 160 : k === 'wrench' ? 0 : 70), { lane: ln }); this.pick.push({ x: a.x, y: a.y, kind: k, t: 0 }); } this.cp = Math.max(this.cp, ps - 700); FX.popText(pl.x, pl.y - 40, 'ПЕРЕДЫШКА: РЕМОНТ И ПАТРОНЫ', '#9cff40'); }
+      for (const ps of [5500, 7300]) if (!this.bossesDone['sup' + ps] && pl.s > ps - 900 && pl.s < ps) { this.bossesDone['sup' + ps] = 1; for (const [k, ln] of [['wrench', -26], ['ammo', 0], ['ammo', 26], ['nitro', 0]]) { const a = L5.at(ps + (k === 'nitro' ? 160 : k === 'wrench' ? 0 : 70), { lane: ln }); this.pick.push({ x: a.x, y: a.y, kind: k, t: 0 }); } this.cp = Math.max(this.cp, ps - 700); this.cpScore = this.score; this.cpSnap = { ammo: this.ammo, sec: this.stats.secrets, bg: Object.assign({}, this.badgeGot) }; FX.popText(pl.x, pl.y - 40, 'ПЕРЕДЫШКА: РЕМОНТ И ПАТРОНЫ', '#9cff40'); }
       if (!this.bossesDone.riot && pl.s > 6200) { this.bossesDone.riot = 1; const b = this.spawnCop('riot', true); if (b) { this.titleText = 'ОМОН-УАЗ ИДЁТ НА ВЫ!'; this.titleT = 2.4; Sound.play('sting'); } }
       if (!this.bossesDone.copbus && pl.s > 7900) { this.bossesDone.copbus = 1; const b = this.spawnCop('copbus', true); if (b) { this.titleText = 'АВТОЗАК В ПОГОНЕ!'; this.titleT = 2.4; Sound.play('sting'); } }
       for (const rb of [2400, 5200, 7600]) if (!this.rbDone[rb] && pl.s > rb - 1200 && pl.s < rb) { this.rbDone[rb] = 1; this.spawnRoadblock(rb); this.titleText = 'БЛОКПОСТ ВПЕРЕДИ'; this.titleT = 1.8; Sound.play('warn'); }
-      if (pl.s > this.cp + 2800 && pl.s < L5.S_MATCH - 800) { this.cp = pl.s - 150; FX.popText(pl.x, pl.y - 40, 'КОНТРОЛЬНАЯ ТОЧКА', '#ffd84a'); Sound.play('checkpoint'); }
+      if (pl.s > this.cp + 2800 && pl.s < L5.S_MATCH - 800) { this.cp = pl.s - 150; this.cpScore = this.score; this.cpSnap = { ammo: this.ammo, sec: this.stats.secrets, bg: Object.assign({}, this.badgeGot) }; FX.popText(pl.x, pl.y - 40, 'КОНТРОЛЬНАЯ ТОЧКА', '#ffd84a'); Sound.play('checkpoint'); }
       const bosses = this.cars.filter(c => c.d.boss).length;
       // середина маршрута: всегда в одном месте начинается катсцена с Граблионком, там же стартует гонка
       if (pl.s >= L5.S_RACE - 170 && !this.matchStarted && !pl.dead) { this.matchStarted = true; this.playScene(L5.sceneMatch(this), () => this.startRaceSetup()); }
@@ -709,12 +711,13 @@ L5.Level = class {
     HUD.drawFor(c, { hp, maxHp: 1, score: this.score, weapons: { list: [{ id: 'seed5', icon: seedIc, n: Math.floor(this.ammo) }], cur: 0 } });
     const gk = 1 - this.gasCd / 7;
     HUD.sub(c, 'ГАЗ', { k: gk });     // газовая граната (C) — шкала под здоровьем
-    if (pl.nitro > 0) { const ny = (this.mode === 'race' || this.mode === 'win' || this.mode === 'lose') ? 64 : 54; R(c, 74, ny, 96, 8, '#0a0a0c'); R(c, 76, ny + 2, Math.round(92 * pl.nitro / 3.2), 4, '#60b0ff'); }
-    G.text(Math.round(pl.speed * 0.4) + ' км/ч', 74, 42, { size: 8, align: 'right', color: '#c8d0d8' });
     const boss = this.cars.find(b => b.d.boss && !b.dead && this.onScreen(b, 120));
     if (boss) { const bw = 200, bx = (W - bw) / 2; R(c, bx - 2, H - 34, bw + 4, 14, '#0a0a0c'); R(c, bx, H - 32, bw, 10, '#2a1010'); R(c, bx, H - 32, Math.round(bw * U.clamp(boss.hp / boss.maxhp, 0, 1)), 10, '#e03030'); G.text(boss.d.name, W / 2, H - 31, { size: 8, align: 'center', color: '#fff' }); }
-    const mx = W - 134, my = 38, mw = 128, mh = 74, bx0 = 190, by0 = 140, bw0 = 1075 - 190, bh0 = 640 - 140, sc = Math.min((mw - 12) / bw0, (mh - 12) / bh0);
+    // карта — внизу слева (на телефоне — слева вверху, внизу кнопки), над ней скорость и нитро
+    const mx = 8, my = G.Touch && G.Touch.on ? 78 : H - 82, mw = 128, mh = 74, bx0 = 190, by0 = 140, bw0 = 1075 - 190, bh0 = 640 - 140, sc = Math.min((mw - 12) / bw0, (mh - 12) / bh0);
     R(c, mx - 2, my - 2, mw + 4, mh + 4, '#0a0a0c'); R(c, mx, my, mw, mh, 'rgba(24,30,28,0.9)');
+    G.text(Math.round(pl.speed * 0.4) + ' км/ч', mx, my - 13, { size: 8, color: '#e8e0c8', outline: true });
+    if (pl.nitro > 0) { R(c, mx + 58, my - 12, 70, 8, '#0a0a0c'); R(c, mx + 60, my - 10, Math.round(66 * pl.nitro / 3.2), 4, '#60b0ff'); }
     const P = (x, y) => [mx + 6 + (x / K5 - bx0) * sc, my + 6 + (y / K5 - by0) * sc];
     for (const lm of L5.world.lands) { const [a, b] = P(lm.x, lm.y); R(c, a - 1, b - 1, 3, 3, '#7a7a52'); }
     c.strokeStyle = '#5a6068'; c.lineWidth = 3; c.beginPath(); L5.ROUTE.forEach(([x, y], i) => { const [a, b] = P(x, y); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke();
@@ -728,7 +731,6 @@ L5.Level = class {
       const m = this.matiz, gap = Math.round((pl.s - m.s) / 10); const ahead = gap >= 0;
       G.text(ahead ? 'ВПЕРЕДИ НА ' + gap + ' м' : 'ОТСТАВАНИЕ ' + (-gap) + ' м', 74, 52, { size: 8, color: ahead ? '#8cf08c' : '#ff7a5a' });
     }
-    if (this.hint > 0 && (this.mode === 'drive' || this.mode === 'race')) { const t = this.hintText || 'Стрелки — руль.  Пробел — ручник.  X — Вова стреляет.  C — газовая граната.  Q — гудок'; G.text(t, W / 2, H - 20, { size: 8, align: 'center', color: '#fff', outline: true }); }
     if (this.titleT > 0) G.bigTitle(c, this.titleText, Math.min(1, this.titleT), { size: this.titleText === 'ГОНИ!' || this.titleText === 'ПОБЕДА!' ? 32 : 16, y: 70, color: this.titleText === 'ГОНИ!' ? '#6adc50' : '#ffd84a' });
   }
 };

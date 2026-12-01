@@ -381,6 +381,18 @@ L2.drawBuildings = function (c, camX, list) {
     const img = L2.img['b_' + b.name];
     if (!img) continue;
     const y = L2.GROUND - b.h + 2, k = img.width / (window.BUILDINGS[b.name] || b).w;
+    // забор слева от проходной: повторяем её же левый пролёт (бетон + колючка) до края экрана
+    if (b.name === 'gate' && L2.img.fence2) {   // цельный забор с колючкой (Flow) уходит влево за край экрана; свой кусок забора у проходной не рисуем — нет стыка
+      // gate.png: стена проходной начинается с 48-го пикселя; левее до y=193 — свес крыши (оставляем), ниже — старый кусок забора
+      const fz = L2.img.fence2, sx = 48, cy = 193, gx = Math.round(x), fw = fz.width / k, fh = fz.height / k, fy = Math.round(y + 204 / k);
+      for (let fx = gx + sx / k + 2 - fw; fx > -fw; fx -= fw - 1) c.drawImage(fz, fx, fy, fw, fh);
+      c.drawImage(img, 0, 0, sx, cy, gx, y, sx / k, cy / k);
+      c.drawImage(img, sx, 0, img.width - sx, img.height, gx + sx / k, y, b.w - sx / k, b.h);
+      // справа от доски почёта — тот же забор до цеха (иначе дыра 80 px); первый столб закрывает край картинки проходной, цех рисуется поверх
+      const fr = L2.img.fence2r; if (fr) { const rx = gx + b.w - 4, rw = Math.min(fr.width, (760 - 40 - b.w + 12) * k); c.drawImage(fr, 0, 0, rw, fr.height, rx, y + (432 - fr.height) / k, rw / k, fr.height / k); }
+      continue;
+    }
+    if (b.name === 'gate') { const sw = 46, dw = sw / k; for (let fx = Math.round(x) - dw + 1; fx > -dw - 8; fx -= dw - 1) c.drawImage(img, 0, 0, sw, img.height, fx, y, dw, b.h); }
     if (b.slice) c.drawImage(img, 0, 0, b.slice * k, img.height, Math.round(x), y, b.slice, b.h);       // кусок прямой трубы
     else if (b.mirror) {   // картинка до оси + зеркальная копия: шов приходится на столб, фонарь становится двурогим
       const A = L2.EMB_AX;
@@ -419,6 +431,7 @@ L2.load = async function () {
   const jobs = Object.keys(B).filter(k => k[0] !== '_').map(async k => { L2.img['b_' + k] = await G.loadImage(B[k].img); });
   jobs.push((async () => { L2.img.sky = await G.loadImage('assets/b/sky.jpg'); })());
   jobs.push((async () => { L2.img.far = await G.loadImage('assets/b/far.png'); })());
+  jobs.push((async () => { try { L2.img.fence2 = await G.loadImage('assets/b/fence2.png'); L2.img.fence2r = await G.loadImage('assets/b/fence2r.png'); } catch (e) {} })());   // цельный забор слева от проходной (Flow, tools/p1/build_fence2.py)
   jobs.push((async () => { L2.img.ground = await G.loadImage('assets/b/ground.jpg'); })());
   await Promise.all(jobs);
 };
@@ -454,13 +467,15 @@ L2.Run = class {
     });
     const roofOf = (type, x) => { const pr = this.props.filter(p => p.type === type).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; return pr && pr.col ? pr.col.y : L2.GROUND; };
     this.buildings = D.buildings;
-    wd.enemies = D.foes.map(f => {
+    this.spawnFoes = () => wd.enemies = D.foes.map(f => {
       const o = Object.assign({}, f.o || {});
       if (o.onProp) { o.y = roofOf(o.onProp, f.x); o.x1 = f.x - 24; o.x2 = f.x + 24; }
       if (o.x1 == null && o.y != null) { o.x1 = f.x - 60; o.x2 = f.x + 60; }
       const e = new L2.Foe(f.type, f.x, o); e.ground = e.y; return e;
     });
-    wd.pickups = D.pickups.map(p => { const k = new Game.Pickup(p.kind, p.x, p.y || 0); if (!p.y) k.falling = true; return k; });
+    this.spawnFoes();
+    this.spawnPicks = keep => wd.pickups = D.pickups.map((p, i) => { if (keep && !keep.has(i)) return null; const k = new Game.Pickup(p.kind, p.x, p.y || 0); if (!p.y) k.falling = true; k.src = i; return k; }).filter(Boolean);
+    this.spawnPicks();
     this.fg = D.fg;
     wd.checkpoints = D.checkpoints.map(c => Object.assign({ active: false, y: L2.GROUND }, c));
     this.hints = D.hints.map(h => Object.assign({ shown: 0 }, h));
@@ -469,6 +484,10 @@ L2.Run = class {
     this.player = Object.assign(new Game.Player(level.startX || 80, L2.GROUND), { crawlSpeed: 62 });
     if (level.carry) { Object.assign(this.player.ammo, level.carry.ammo); this.player.bottleHits = level.carry.bottleHits || 0; this.player.weapon = level.carry.weapon || 'nuts'; }
     this.respawn = { x: this.player.x };
+    // снимок на контрольной точке: очки, значки, патроны, нетронутые предметы (после смерти всё как тут)
+    this.saveCP = () => { const p = this.player; this.cpScore = wd.score; this.cpSnap = { secrets: level.stats.secrets, picks: new Set(wd.pickups.filter(k => k.src != null && !k.dead).map(k => k.src)), ammo: JSON.parse(JSON.stringify({ a: p.ammo || null, a3: p.ammo3 || null, bh: p.bottleHits || 0 })) }; };
+    this.loadCP = () => { const S = this.cpSnap; wd.score = level.score = this.cpScore; level.stats.secrets = S.secrets; this.spawnPicks(S.picks); return S.ammo; };
+    this.saveCP();
     wd.cam.x = U.clamp(this.player.x - 200, 0, L2.W - W);
     wd.playerAttack = (hb, dmg, atk, pl) => this.playerAttack(hb, dmg, atk, pl);
     wd.spawnPlayerProj = (k, x, y, d) => wd.projs.push(new Game.Proj(k, x, y, d));
@@ -526,7 +545,7 @@ L2.Run = class {
     this.matiz.update(dt, wd, pl, wd.cam.x);
     for (const s of this.spies) s.update(dt, pl);
     // чекпоинты
-    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L2.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
+    for (const cp of wd.checkpoints) if (!cp.active && Math.abs(pl.x - cp.x) < 24 && !pl.dead) { cp.active = true; this.respawn = { x: cp.x }; this.saveCP(); Sound.play('checkpoint'); pl.heal(15); FX.popText(cp.x, L2.GROUND - 70, 'КОНТРОЛЬНАЯ ТОЧКА', '#8cf08c'); }
     // подсказки
     let hint = null;
     for (const h of this.hints) if (!h.done && pl.x > h.x && pl.x < h.x + h.w) { hint = h; h.shown += dt; if (h.shown > 6) h.done = true; }
@@ -546,10 +565,10 @@ L2.Run = class {
     if (this.respawning) {
       this.fade = Math.min(1, this.fade + dt * 2.5);
       if (this.fade >= 1) {
-        this.respawning = false; this.level.stats.deaths++;
+        this.respawning = false; this.level.stats.deaths++; const am = this.loadCP();   // всё как на контрольной точке
         const np = Object.assign(new Game.Player(this.respawn.x, L2.GROUND), { crawlSpeed: 62 });
-        np.ammo = Object.assign({}, pl.ammo); np.bottleHits = Math.max(pl.bottleHits, this.shopDone ? 4 : 0); np.weapon = pl.weapon;
-        this.player = np; wd.hazards = []; wd.clouds = [];
+        np.ammo = Object.assign({}, am.a); np.bottleHits = Math.max(am.bh, this.shopDone ? 4 : 0); np.weapon = pl.weapon;
+        this.player = np; wd.hazards = []; wd.clouds = []; this.spawnFoes(); // враги заново на исходных местах
         wd.cam.x = U.clamp(np.x - 200, 0, L2.W - W);
         G.say(np, U.choice(['Так, ещё разок!', 'Я не сдамся!']), 1.5);
       }
@@ -829,14 +848,7 @@ L2.sceneStart = function (level) {
     v.draw(c);
     G.drawBubbles(c, 0, 0);
     Scene.drawDialog(c);
-    if (st.title > 0) {
-      c.globalAlpha = Math.min(1, st.title);
-      Art.R(c, 0, 130, W, 70, 'rgba(0,0,0,0.7)');
-      G.text('УРОВЕНЬ 2', W / 2, 140, { align: 'center', color: '#ffd84a' });
-      G.text('ДОРОГА ДОМОЙ', W / 2, 158, { align: 'center', size: 16, outline: true });
-      G.text('Выборгск. Вечер.', W / 2, 182, { align: 'center', color: '#c8d0d8' });
-      c.globalAlpha = 1;
-    }
+    G.levelCard(c, st.title, 'УРОВЕНЬ 2', 'ДОРОГА ДОМОЙ', 'Выборгск. Вечер.');
     if (st.fade > 0) { c.fillStyle = `rgba(0,0,0,${st.fade})`; c.fillRect(0, 0, W, H); }
   };
   level.updateScene = dt => { v.update(dt); spy.t += dt; FX.update(dt); G.updateBubbles(dt); };

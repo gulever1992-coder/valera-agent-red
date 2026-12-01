@@ -248,7 +248,7 @@ V4.sceneBus = function (level, run) {
     yield* walkAll();
     G.say(gd, 'Будет, будет... всё будет.', 1.4); yield 0.8;
     doorOpen = false; Sound.play('door'); run.flags.bus = 1; Sound.play('warn'); yield 0.6;
-    bus.door = false; Sound.play('door'); bus.mv = true; yield* Scene.tween(2, k => { bus.x = U.lerp(D.doorX - 190, D.doorX - 1200, k * k); }); bus.mv = false; run.bus = null;
+    bus.door = false; Sound.play('door'); bus.mv = true; yield* Scene.tween(2.4, k => { bus.x = U.lerp(D.doorX - 190, D.doorX + 720, k * k); }); bus.mv = false; run.bus = null;   // высадил всех и едет дальше прямо, вправо за кадр
     { const x0 = gd.x, y0 = gd.y; gd.facing = 1; gd.setAnim('walk'); yield* Scene.tween(2.6, k => { gd.x = U.lerp(x0, D.doorX + 30, k); gd.y = U.lerp(y0, V4.GY, Math.min(1, k * 2)); }); } gd.visible = false; run.crowd = run.crowd.filter(a => !pax.includes(a) && a !== gd);
     run.guards.push(Object.assign(new L7.Guard({ x: D.doorX + 30, kind: 'post', facing: -1, range: 150 }), { door: true, draw: V4.drawGuard, id: 'Cdoor' }));
     pl.facing = 1; G.say(pl, 'Что за чертовщина тут творится?! Надо внутрь...', 2.4); yield 1.6;
@@ -434,7 +434,7 @@ V4.Level = class {
     if (this.mode === 'run') {
       this.run.draw(c);
       if (this.scene) Scene.drawDialog(c);
-      if (this.titleT > 0) G.bigTitle(c, 'УРОВЕНЬ 7: ЗАВОДОУПРАВЛЕНИЕ', Math.min(1, this.titleT), { size: 18, color: '#ffd84a', y: 70 });
+      if (this.titleT > 0) G.levelCard(c, Math.min(1, this.titleT), 'УРОВЕНЬ 7', 'ЗАВОДОУПРАВЛЕНИЕ', '');
     }
   }
   get canPause() { return this.mode === 'run' && !this.scene && !this.run.mg; }

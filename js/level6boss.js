@@ -141,29 +141,50 @@ L6.Mark = class {
   }
 };
 
-// бесконечный портал (наказание за «прописку» на пятачке): телеграф — вихрь в земле; стоишь на нём — проваливаешься и падаешь сверху обратно на него
+// пентаграмма (наказание за «прописку» на пятачке): чертится под Валерой; не отошёл — проваливается в неё,
+// вываливается из такой же пентаграммы наверху и падает обратно. Картинки — лист penta6 (Flow, tools/p6/build_heli.py)
 L6.Void = class {
-  constructor(x, delay, max) { this.x = x; this.t = 0; this.delay = delay; this.max = max; this.n = 0; this.lastSw = -9; this.cool = 0; Sound.play('squeak', 0.6); }
-  get open() { const k = this.t - this.delay; return k >= 0 && (k < 0.55 || (this.n > 0 && this.n < this.max && this.t - this.lastSw < 2.2)); }
+  constructor(x, delay, max, pl) {
+    this.x = x; this.t = 0; this.delay = delay; this.max = max; this.n = 0; this.lastSw = -9; this.cool = 0; this.sink = -1; this.shut = -1;
+    this.fy = pl && pl.onGround ? pl.y : L6.GROUND; this.ty = 46; Sound.play('squeak', 0.6);
+  }
+  get open() { const k = this.t - this.delay; return k >= 0 && (this.sink >= 0 || k < 0.55 || (this.n > 0 && this.n < this.max && this.t - this.lastSw < 2.6)); }
   update(dt, ar) {
-    this.t += dt; this.cool -= dt; const pl = ar.player, k = this.t - this.delay;
-    const cols = ['#b040ff', '#6020a0', '#ff60ff', '#201030'];
-    if (k < 0 || this.open) { if (Math.random() < dt * (k < 0 ? 30 : 55)) { const a = Math.random() * 6.28, r = U.rand(10, 34);
-      FX.spawn({ x: this.x + Math.cos(a) * r, y: L6.GROUND - 2 + Math.sin(a) * 4, vx: -Math.cos(a) * r * 2, vy: U.rand(-60, -10), grav: 0, life: 0.4, size: 2, color: cols[U.randi(0, 3)] }); } }
-    if (k >= 0 && !this.popped) { this.popped = true; G.shake(3, 0.2); Sound.play('boom', 0.6); FX.burst(this.x, L6.GROUND - 4, 16, { colors: cols, speed: 150, life: 0.5, grav: 0 }); }
-    if (this.open && this.cool <= 0 && !pl.dead && pl.onGround && Math.abs(pl.x - this.x) < 30 * Math.max(1, pl.sc * 0.8)) {
-      this.n++; this.lastSw = this.t; this.cool = 0.5;
-      FX.burst(pl.x, L6.GROUND - 20, 18, { colors: cols, speed: 120, life: 0.5, grav: 0 }); Sound.play('squeak', 0.9);
-      pl.hurt(this.n === 1 ? 6 : 4, this.x, ar.world); pl.x = this.x; pl.vx = 0; pl.vy = 60; pl.y = 24; pl.onGround = false; pl.climb = null;
-      FX.burst(pl.x, 10, 14, { colors: cols, speed: 110, life: 0.5, grav: 0 });
+    this.t += dt; this.cool -= dt; const pl = ar.player, k = this.t - this.delay, sc = Math.max(1, (pl.sc || 1) * 0.8);
+    const cols = ['#ff3a18', '#ff8a20', '#c01828', '#300810'];
+    if (pl.voidClip && pl.voidClip.by === this && pl.voidClip.top && (pl.y - 96 * (pl.sc || 1) > this.ty || pl.onGround)) pl.voidClip = null;   // вылез целиком
+    if (k < 0 || this.open) { if (Math.random() < dt * (k < 0 ? 26 : 45)) { const a = Math.random() * 6.28, r = U.rand(20, 50);
+      FX.spawn({ x: this.x + Math.cos(a) * r, y: this.fy - 1 + Math.sin(a) * 8, vx: U.rand(-10, 10), vy: U.rand(-70, -25), grav: 0, life: 0.5, size: 2, color: cols[U.randi(0, 2)] }); } }
+    if (k >= 0 && !this.popped) { this.popped = true; G.shake(3, 0.2); Sound.play('boom', 0.6); FX.burst(this.x, this.fy - 4, 16, { colors: cols, speed: 150, life: 0.5, grav: 0 }); }
+    if (this.sink < 0 && this.open && this.cool <= 0 && !pl.dead && !pl.stuck && !pl.sunk && pl.onGround && Math.abs(pl.y - this.fy) < 8 && Math.abs(pl.x - this.x) < 38 * sc) {
+      this.n++; this.sink = 0; pl.sunk = this; pl.crouch = false; pl.climb = null; pl.setAnim('fall'); pl.voidClip = { by: this, x: this.x, y: this.fy }; Sound.play('squeak', 0.9);
       G.say(pl, this.n === 1 ? U.choice(['Ааа, куда?!', 'Пол пропал!']) : this.n < this.max ? U.choice(['Опять?!', 'Да сколько можно!', 'Отойти надо было!']) : 'Выплюнуло...', 1);
     }
-    return k < 0 || this.open;
+    if (this.sink >= 0) {   // уходит в бездну с ускорением
+      this.sink += dt; const q = Math.min(1, this.sink / 0.45); pl.x = U.approach(pl.x, this.x, dt * 120); pl.y = this.fy + q * q * 110 * (pl.sc || 1); pl.inv = Math.max(pl.inv || 0, 0.15);
+      if (q >= 1) {
+        this.sink = -1; this.lastSw = this.t; this.cool = 0.5; pl.sunk = null; pl.x = this.x; pl.y = this.ty + 4; pl.inv = 0;
+        pl.hurt(this.n === 1 ? 5 : 3, this.x, ar.world); pl.vx = 0; pl.vy = 70; pl.onGround = false; pl.voidClip = { by: this, x: this.x, y: this.ty, top: true }; this.fall = true;
+        FX.burst(pl.x, this.ty, 14, { colors: cols, speed: 110, life: 0.5, grav: 0 }); Sound.play('boom', 0.5);
+      }
+    }
+    if (this.fall) { if (pl.y < this.fy - 12 && !pl.onGround && Math.abs(pl.x - this.x) < 60) pl.dropT = 0.1; else { this.fall = false; pl.dropT = 0; } }   // летит сквозь дюны обратно на кольцо; отрулил в сторону — может встать
+    if (k >= 0 && !this.open && this.shut < 0 && !(pl.voidClip && pl.voidClip.by === this)) this.shut = 0;
+    if (this.shut >= 0) this.shut += dt;
+    return this.shut < 0.4;
+  }
+  frame() {
+    const k = this.t - this.delay;
+    if (this.shut >= 0) return this.shut < 0.13 ? 3 : this.shut < 0.26 ? 2 : 0;
+    if (k < 0) { const q = this.t / this.delay; return q < 0.3 ? 0 : q < 0.6 ? 1 : 2; }
+    return k < 0.12 ? 3 : 4 + ((this.t * 9 | 0) % 2);
   }
   draw(c, cx) {
-    const k = this.t - this.delay, x = this.x - cx;
-    if (k < 0) { c.globalAlpha = 0.5 + 0.4 * ((G.t * 10 | 0) % 2); Spr.draw(c, 'vande2', 5, x + Math.sin(this.t * 40), L6.GROUND + 3, 1, { scale: 0.6 + 0.4 * Math.min(1, this.t / this.delay) }); c.globalAlpha = 1; return; }
-    if (this.open) Spr.draw(c, 'vande2', 5, x, L6.GROUND + 3, 1, { scale: 1.3 + Math.sin(this.t * 12) * 0.05 });
+    const x = this.x - cx, k = this.t - this.delay, fr = this.frame(), a = this.shut >= 0 ? Math.max(0, 1 - this.shut / 0.4) : 1, pul = k < 0 ? 1 : 1 + Math.sin(this.t * 10) * 0.02;
+    c.globalAlpha = a; Spr.draw(c, 'penta6', fr, x, this.fy + 2, 1, { scale: pul });
+    const up = k + 0.35;   // верхняя загорается чуть позже нижней; огонь — вниз
+    if (up > 0 || this.shut >= 0) { c.save(); c.translate(x, this.ty); c.scale(pul, -pul); Spr.draw(c, 'penta6', this.shut >= 0 || k >= 0 ? fr : up < 0.15 ? 0 : 2, 0, 0, 1); c.restore(); }
+    c.globalAlpha = 1;
   }
 };
 
@@ -529,7 +550,7 @@ L6.Vande = class {
       case 'void': {   // бесконечный портал под Валерой: телеграф ~1 с — успел отойти, не провалился
         this.punCD = [0, 8, 7, 6][P]; this.zoneT = 0; const vx = U.clamp(pl.x, BG6() + 20, BG6() + 620);
         this.doSeq('void', [{ a: 'raise', d: 0.5, lock: true, tele: true, on: () => { this.say(U.choice(['Прописался? Провались!', 'Стоишь? Падай!', 'Бездна, прими гостя!']), true);
-            ar.marks.push(new L6.Void(vx, 1.0, [0, 2, 3, 3][P])); } },
+            ar.marks.push(new L6.Void(vx, 1.0, [0, 2, 3, 3][P], pl)); } },
           { a: 'pointGround', d: 0.5, lock: true }, { a: 'smirk', d: 0.6 }]);
         break; }
       case 'mark':   // ловушки в земле под Валерой (с упреждением)
@@ -686,10 +707,14 @@ L6.Arena = class {
   constructor(level, run) {
     this.level = level; this.run = run; this.world = run.world;
     this.player = run.player; this.player.controls = false; this.player.rapid = true; this.player.castCool = 0;
-    this.boss = new L6.Vande(BG6() + 440); this.boss.state = 'wait';
+    const mk = L6.arenaMark('boss'); this.boss = new L6.Vande(mk.x || BG6() + 440); this.boss.state = 'wait';
+    if (mk.hp) this.boss.hp = this.boss.maxHp = Math.round(mk.hp * (G.BOSS_MULT || 1));
     this.portals = []; this.shrooms = []; this.foes = []; this.pyshots = []; this.quakes = []; this.marks = []; this.spores = []; this.shots = []; this.spells = []; this.fx = []; this.clouds = [];
     this.drops = []; this.splashes = []; this.rainT = 0; this.rainAcc = 0; this.fighting = false; this.dropped = {}; this.quipT = 5; this.hint = null; this.hintA = 0; this.hintT = 0; this.resetting = false;
     this.world.enemies = []; this.world.pickups = [];
+    // из редактора (?edit6, «Бой с боссом»): враги и предметы, поставленные на арену
+    run.D.foes.forEach((f, i) => { if (f.x >= BG6()) { const e = new L6.Foe(f.type, f.x, Object.assign({}, f.o)); e._fi = i; this.foes.push(e); } });
+    for (const p of run.D.pickups) if (p.x >= BG6()) { const k = p.kind === 'growshroom' ? new L6.GrowPick(p.x, 0) : new Game.Pickup(p.kind, p.x, p.y || 0); k.falling = !L6.editing; if (L6.editing) k.y = p.y || L6.GROUND; this.world.pickups.push(k); }
     this.world.castSpell = (k, x, y, dir, up, o) => { const sp = new L6.Spell(k, x, y, dir, up, o); this.spells.push(sp); return sp; };
     this.world.targets = () => this.targetList();
     this.world.playerAttack = (hb, dmg, atk, pl) => this.playerAttack(hb, dmg, atk, pl);
@@ -704,7 +729,7 @@ L6.Arena = class {
     for (const e of this.foes) if (!e.dead && e.dieT == null && !atk.hit.has(e) && U.overlap(hb, e.box)) { atk.hit.add(e); const k = e.hit(dmg, pl.facing); Sound.play('hit'); if (k) this.world.addScore(e.score); }
     if (this.fighting && !atk.hit.has(b) && U.overlap(hb, b.box)) { atk.hit.add(b); const hp0 = b.hp; if (b.hit(dmg, pl.facing, this) !== false || !b.invul) { G.shake(2, 0.1); FX.burst(hb.x + hb.w / 2, hb.y + hb.h / 2, 7, { colors: ['#fff', '#ffd84a'], speed: 130, life: 0.25, grav: 0 }); if (b.hp < hp0) this.world.addScore(80 * dmg); } }
   }
-  onBossDying() { this.fighting = false; this.player.controls = false; this.shots = []; this.drops = []; this.rainT = 0; this.portals = []; this.pyshots = []; this.quakes = []; this.marks = []; this.spores = []; for (const e of this.foes) { e.dead = true; } this.shrooms = []; Music.stop(); G.shake(8, 0.6); G.flash(0.2); Sound.play('boom'); }
+  onBossDying() { this.fighting = false; this.player.controls = false; if (this.player.sunk) { this.player.sunk = null; this.player.y = L6.GROUND; } this.player.voidClip = null; this.shots = []; this.drops = []; this.rainT = 0; this.portals = []; this.pyshots = []; this.quakes = []; this.marks = []; this.spores = []; for (const e of this.foes) { e.dead = true; } this.shrooms = []; Music.stop(); G.shake(8, 0.6); G.flash(0.2); Sound.play('boom'); }
   bossDown() { this.world.addScore(8000); this.level.stats.kills++; G.later(() => this.level.bossDefeated(), 600); }
   update(dt) {
     const wd = this.world, pl = this.player, b = this.boss;
@@ -756,7 +781,7 @@ L6.Arena = class {
   draw(c) {
     const wd = this.world, cx = BG6(), b = this.boss;
     if (L6.img.arena) c.drawImage(L6.img.arena, 0, 0, W, H); else { c.fillStyle = '#c8a070'; c.fillRect(0, 0, W, H); }
-    for (const p of this.run.platSpr) if (p.x >= cx - 60 && !L6.FRONT[p.name]) L6.drawPlat(c, p, cx);
+    const AL = this.run.layerList().filter(it => it.x >= (it.plat ? cx - 60 : cx)); for (const it of AL) if (it.z < L6.FRONT_Z) it.draw(c, cx);
     for (const p of this.portals) p.draw(c, cx);
     for (const q of this.quakes) q.draw(c, cx);
     for (const m of this.marks) m.draw(c, cx);
@@ -767,6 +792,7 @@ L6.Arena = class {
     b.draw(c, cx);
     if (this.player) this.player.draw(c, cx, 0);
     L6.drawFront(c, this.run.platSpr.filter(p => p.x >= cx - 60), cx, [{ x: b.x, y: b.y, force: b.state === 'dying' || b.state === 'down', redraw: () => b.draw(c, cx) }, this.player && { x: this.player.x, y: this.player.y, redraw: () => this.player.draw(c, cx, 0) }, ...this.foes.map(e => ({ x: e.x, y: e.y, redraw: () => e.draw(c, cx, 0) }))].filter(Boolean));
+    for (const it of AL) if (it.z >= L6.FRONT_Z) it.draw(c, cx);   // слой «перед героем»
     for (const p of this.pyshots) p.draw(c, cx, this);
     for (const s of this.shots) s.draw(c, cx);
     for (const q of this.spores) q.draw(c, cx);

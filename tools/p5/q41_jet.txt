@@ -1,0 +1,6 @@
+Generate a horizontal sprite strip of 4 frames of a WATER JET for a 2D side-view pixel-art platformer, on a flat solid pure #00FF00 chroma-green background (RGB 0,255,0, no gradient, no shadows on the green), 4 columns x 1 row, each frame in its own equal cell with wide green gaps, nothing touching or cropped. Match the pixel-art style, palette and line weight of the water jets drawn in art_src/l6/beaver2.png (bottom row, open it as reference): bright blue water with light-blue and white highlights, dark-blue pixel outline, small droplets.
+The jet is spat by a beaver: it starts at the LEFT edge of each cell (thin, at the mouth) and flies to the RIGHT in a low arc (rises a little, then falls), widening slightly and breaking into droplets and a splash at the far end.
+Frame 1: short jet just starting (about 35% of cell width). Frame 2: jet at about 70% length. Frame 3: full-length arc (about 95% of cell width) with splash droplets at the end. Frame 4: full-length arc, different droplet pattern and wave texture (for looping with frame 3).
+No beaver, no characters, no text.
+Target file: art_src/l6/beaver_jet.png
+Output ONE image, saved as PNG, then copy it into the given path under C:/Users/gulev/CRM/valera-game/ and print the final path. Do not ask questions.
