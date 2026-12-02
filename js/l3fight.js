@@ -15,7 +15,7 @@
   const AIM = { uL: ['base', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5'], uR: ['base', 'sp1', 'sp2', 'sp3', 'sp4', 'sp5'] }, AIMS = {};
   const PAPER = ['pp2', 'pp3', 'ppR2'];                // удары газетой: слева, у ног, справа
   const DUR = { idle: 1, laugh: 1.4, anger: 1.3, gun: 2.15, spray: 2.3, paper: 2.2, smoke: 2.5, stomp: 1.25, stomp2: 2.3, acid: 1.5, fan: 1.5 };
-  const GAP = [0, 0.8, 0.65, 1.0];
+  const GAP = [0, 0.45, 0.38, 0.6];   // паузы между атаками — таракан агрессивный, охотится (владелец)
   const FACE = { 1: 'pai', 2: 'lau', 3: 'ang', 5: 'sca' };
   const near = (pl, x, y, r) => pl && !pl.dead && U.overlap(pl.box, { x: x - r, y: y - r, w: r * 2, h: r * 2 });
   const ang = (a, b) => { let d = Math.abs(a - b) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
@@ -83,13 +83,18 @@
     },
     nextAttack() {
       const b = this.boss, pl = this.player, s = b.st, L = b.lost, x = pl.x, C = L3.BCX;
-      if (s.name !== 'idle' && s.name !== 'laugh' && s.name !== 'anger') { this.bossState('idle', GAP[b.phase]); return; }
+      if (s.name !== 'idle' && s.name !== 'laugh' && s.name !== 'anger') {
+        this.combo = (this.combo || 0) + 1;   // серия: 1–2 атаки подряд без передышки, потом короткая пауза
+        if (this.combo < (b.phase === 1 ? 2 : 3) && Math.random() < 0.55) { this.bossState('idle', 0.12); return; }
+        this.combo = 0; this.bossState('idle', GAP[b.phase]); return;
+      }
       const opts = [];
       if (b.R.allLost) opts.push(['acid', 3], ['fan', 1.2], ['stomp', 1.6]);
       else {
         // любая рука бьёт в любую сторону: обрез и дихлофос целятся через грудь, газета достаёт и справа
-        if (!L.uL) opts.push(['gun', this.gunMiss() < 40 ? 4 : 0.4]);   // обрез — когда есть кадр, из которого можно попасть
-        if (!L.uR) opts.push(['spray', 4]);
+        const far = Math.abs(x - C) > 180;   // далеко — стреляет и брызгает, близко — газета и топот
+        if (!L.uL) opts.push(['gun', this.gunMiss() < 40 ? (far ? 6 : 4) : 0.4]);   // обрез — когда есть кадр, из которого можно попасть
+        if (!L.uR) opts.push(['spray', far ? 5 : 3]);
         if (!L.lL) opts.push(['paper', Math.abs(x - C) < 200 ? 4 : 1.5]);
         if (!L.lR && this.rings.length < 5) opts.push(['smoke', 2.2]);
         opts.push([b.lostN >= 2 ? 'stomp2' : 'stomp', Math.abs(x - C) < 90 ? 4 : 1.4]);
@@ -243,7 +248,7 @@
       const k = b.vuln ? 1.3 : 1;
       for (const a of ARMS) if (!b.lost[a]) for (const p of b.armPts(a)) if (U.overlap(hb, { x: p[0] - 18, y: p[1] - 18, w: 36, h: 36 })) {
         if (atk && atk.hit.has(b)) return true; if (atk) atk.hit.add(b);
-        this.damageArm(a, dmg * k, p); return true;
+        this.damageArm(a, dmg * k * 0.55, p); return true;   // лапы крепче: раньше отлетали за 10 с
       }
       const head = U.overlap(hb, b.headBox), body = !head && U.overlap(hb, b.bodyBox);
       if (!head && !body) return false;

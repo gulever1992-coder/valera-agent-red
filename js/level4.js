@@ -1361,7 +1361,7 @@ L4.Level = class {
   }
   roomTick() {
     const st = this.stage, r = st.roomData;
-    if (r.badge && r.cleared && !(r.badgePk && st.world.pickups.includes(r.badgePk)) && !(r.badgePk && r.badgePk.dead)) { r.badgePk = new Game.Pickup('badge', 240, L4.GROUND); st.world.pickups.push(r.badgePk); }     // значок лежит, пока не подобран (после выхода из номера — снова)
+    if (r.badge && r.cleared && !(r.badgePk && st.world.pickups.includes(r.badgePk)) && !(r.badgePk && r.badgePk.dead)) { r.badgePk = new Game.Pickup('badge', 240, L4.GROUND - 118); /* висит под потолком номера — подпрыгнуть */ st.world.pickups.push(r.badgePk); }     // значок лежит, пока не подобран (после выхода из номера — снова)
     if (!r.cleared && st.world.enemies.every(e => e.dieT != null)) {
       r.cleared = true;
       const loot = r.loot;

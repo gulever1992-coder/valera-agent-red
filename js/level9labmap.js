@@ -55,11 +55,11 @@
       cks: [[140, 330], [2380, 330], [4560, 330], [5000, LIFT_TOP], [6160, LIFT_TOP], [6950, 330], [8890, 330], [10390, 330], [11470, 330], [12360, 330], [15790, DY], [16650, DY]],
       picks: [
         { kind: 'pist', x: 1600, y: WY }, { kind: 'pelmeni', x: 1220, y: WY }, { kind: 'kefir', x: 2100, y: 330 }, { kind: 'grenades', x: 2700, y: WY },
-        { kind: 'badge', bi: 0, x: 3300, y: 330 }, { kind: 'pelmeni', x: 3760, y: 330 }, { kind: 'rocket', x: 4200, y: WY }, { kind: 'kefir', x: 3850, y: WY }, { kind: 'pies', x: 4640, y: 330 },
+        { kind: 'badge', bi: 0, x: 3300, y: WY - 70 }, { kind: 'pelmeni', x: 3760, y: 330 }, { kind: 'rocket', x: 4200, y: WY }, { kind: 'kefir', x: 3850, y: WY }, { kind: 'pies', x: 4640, y: 330 },
         { kind: 'pelmeni', x: 5300, y: LIFT_TOP }, { kind: 'plasma', x: 5950, y: UY }, { kind: 'kefir', x: 6150, y: LIFT_TOP }, { kind: 'pies', x: 6600, y: LIFT_TOP },
-        { kind: 'pelmeni', x: 7120, y: 330 }, { kind: 'badge', bi: 1, x: 7400, y: 330 }, { kind: 'kefir', x: 7700, y: 330 }, { kind: 'grenades', x: 8300, y: WY }, { kind: 'pelmeni', x: 8420, y: 330 }, { kind: 'kefir', x: 8905, y: 330 },
+        { kind: 'pelmeni', x: 7120, y: 330 }, { kind: 'badge', bi: 1, x: 5800, y: UY - 70 }, { kind: 'kefir', x: 7700, y: 330 }, { kind: 'grenades', x: 8300, y: WY }, { kind: 'pelmeni', x: 8420, y: 330 }, { kind: 'kefir', x: 8905, y: 330 },
         { kind: 'pelmeni', x: 9620, y: 330 }, { kind: 'kefir', x: 10180, y: 330 }, { kind: 'mini', x: 10400, y: 330 }, { kind: 'rocket', x: 11060, y: WY },
-        { kind: 'kefir', x: 11450, y: 330 }, { kind: 'badge', bi: 2, x: 11850, y: 330 }, { kind: 'pelmeni', x: 12260, y: 330 },
+        { kind: 'kefir', x: 11450, y: 330 }, { kind: 'badge', bi: 2, x: 11250, y: WY - 70 }, { kind: 'pelmeni', x: 12260, y: 330 },
         { kind: 'kefir', x: 15790, y: DY }, { kind: 'rocket', x: 16400, y: DY }, { kind: 'pelmeni', x: 16220, y: RY }, { kind: 'kefir', x: 17190, y: DY - 240 }, { kind: 'pelmeni', x: 17360, y: DY },
       ],
       pits: [[955, 1045], [2280, 2370], [3615, 3705], [7300, 7550], [7950, 8200], [8960, 9050], [16700, 17150, DY]],     // широкие (>120) — только по мосту, лифтам или колесу

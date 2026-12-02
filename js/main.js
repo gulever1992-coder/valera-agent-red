@@ -138,18 +138,33 @@ for (let i = 0; i < 90; i++) snow.push({ x: Math.random() * W, y: Math.random() 
 
 function setState(s) { if (s !== App.state) G.epoch++; App.state = s; App.t = 0; }
 
+// Очки: внутри уровней счёт идёт в старых единицах, игроку показываем в 10 раз меньше — за всю игру десятки тысяч, а не миллионы
+G.PTS_K = 0.1;
+G.pts = n => Math.round((n || 0) * G.PTS_K);
+// школьная оценка за миссию: 5, 5-, 4+, 4, 4-, 3+, 3, 3- (из 100 баллов: без смертей, мало урона, значки, время)
+G.PAR = { 1: 420, 2: 480, 3: 540, 4: 540, 5: 360, 6: 720, 7: 900, 8: 480, 9: 900, 10: 720 };   // нормальное время уровня, с
+G.grade = function (id, st, badgesOf) {
+  const par = G.PAR[id] || 600;
+  const pDeath = Math.max(0, 30 - st.deaths * 10);
+  const pDmg = 25 * U.clamp(1 - (st.dmg || 0) / 400, 0, 1);
+  const pBadge = badgesOf ? 25 * Math.min(1, (st.secrets || 0) / badgesOf) : 25;
+  const pTime = 20 * U.clamp((par * 2 - st.time) / par, 0, 1);
+  const p = Math.round(pDeath + pDmg + pBadge + pTime);
+  const T = [[92, '5', 'Бригадир от Бога'], [84, '5-', 'Стропальщик 6-го разряда'], [76, '4+', 'Передовик производства'], [68, '4', 'Крепкий середнячок'], [60, '4-', 'Ударник через раз'],
+    [50, '3+', 'Старательный практикант'], [40, '3', 'Практикант'], [0, '3-', 'Ученик стропальщика']];
+  const t = T.find(q => p >= q[0]); return { p, rank: t[1], title: t[2] };
+};
+G.gradeColor = r => r[0] === '5' ? '#ffd84a' : r[0] === '4' ? '#8cf08c' : '#8cd0ff';
 G.onLevelComplete = function (level) {
-  const st = level.stats;
-  const timeBonus = Math.max(0, Math.round((480 - st.time) * 10));
-  const noDeath = st.deaths === 0 ? 3000 : 0;
-  const total = level.score + timeBonus + noDeath;
-  let rank = 'C', title = 'Практикант';
-  if (total > 22000 && st.deaths === 0) { rank = 'S'; title = 'Бригадир от Бога'; }
-  else if (total > 16000) { rank = 'A'; title = 'Стропальщик 6-го разряда'; }
-  else if (total > 10000) { rank = 'B'; title = 'Крепкий середнячок'; }
-  App.results = { st, score: level.score, timeBonus, noDeath, total, rank, title, shown: 0, id: level.id || 1 };
+  const st = level.stats, id = level.id || 1, par = G.PAR[id] || 600;
+  const score = G.pts(level.score);
+  const timeBonus = Math.max(0, Math.round((par * 1.25 - st.time) * 0.8));     // за быстрое прохождение — до ~700
+  const noDeath = st.deaths === 0 ? 300 : 0;
+  const total = score + timeBonus + noDeath;
+  const g = G.grade(id, st, G.levelHas(id, st).badges), rank = g.rank, title = g.title;
+  App.results = { st, score, timeBonus, noDeath, total, rank, title, pts: g.p, shown: 0, id };
   try {
-    const key = 'valera_best_l' + (level.id || 1);
+    const key = 'valera_best2_l' + (level.id || 1);   // новая шкала очков и оценок — старые рекорды не сравниваем
     const best = JSON.parse(localStorage.getItem(key) || 'null');
     App.results.best = best;
     if (!best || total > best.total) localStorage.setItem(key, JSON.stringify({ total, rank, time: st.time }));
@@ -402,7 +417,7 @@ function drawTitle(c) {
     G.text(s, W / 2, y, { align: 'center', color: sel ? '#fff' : '#9aa4ae' });
   });
   let best = null;
-  try { best = JSON.parse(localStorage.getItem('valera_best_l1') || 'null'); } catch (e) {}
+  try { best = JSON.parse(localStorage.getItem('valera_best2_l1') || 'null'); } catch (e) {}
   if (best) G.text('Рекорд ур.1: ' + best.total + ' (' + best.rank + ')', W / 2, tch ? 322 : 274, { align: 'center', size: 8, color: '#ffd84a' });
   if ((G.t * 2 | 0) % 2) G.text('Нажми ENTER', W / 2, H - 22, { align: 'center', color: '#e8e0c8' });
   G.text('v1.0 · 10 уровней', 6, H - 12, { size: 8, color: 'rgba(255,255,255,0.4)' });
@@ -476,7 +491,7 @@ function drawLevels(c) {
     G.text(L.name, x + cw / 2, y + 180, { align: 'center', size: L.name.length > 10 ? 12 : 16, color: locked ? '#6a6e74' : '#f4f0e4', outline: true });
     const subL = G.wrap(L.sub, cw - 14, 8).slice(0, 2), sy = y + 202 + (subL.length - 1) * 11 + 20;   // звёзды сразу под подзаголовком
     subL.forEach((ln, k) => G.text(ln, x + cw / 2, y + 202 + k * 11, { align: 'center', color: '#9aa4ae' }));
-    let best = null; try { best = JSON.parse(localStorage.getItem('valera_best_l' + L.id) || 'null'); } catch (e) {}
+    let best = null; try { best = JSON.parse(localStorage.getItem('valera_best2_l' + L.id) || 'null'); } catch (e) {}
     if (best && !locked) G.text('Рекорд: ' + best.total + ' (' + best.rank + ')', x + cw / 2, sy + 20, { align: 'center', size: 8, color: '#8cf08c' });
     if (!locked) { let sb = null; try { sb = JSON.parse(localStorage.getItem('valera_stars_l' + L.id) || 'null'); } catch (e) {}
       const of = G.levelHas(L.id).badges, n = sb ? Math.min(sb.n || 0, of) : 0;     // уровни без значков — без ряда серых значков
@@ -527,7 +542,7 @@ function drawResults(c) {
     ...(st.eggsTotal ? [['Пасхалок найдено', (st.eggs || 0) + ' / ' + st.eggsTotal]] : []),
     ['Получено урона', Math.round(st.dmg)],
     ['Падений (смертей)', st.deaths],
-    ['Очки', r.score],
+    ['Очки за бой и находки', r.score],
     ['Бонус за время', r.timeBonus],
     ['Без смертей', r.noDeath],
   ];
@@ -540,9 +555,10 @@ function drawResults(c) {
     G.text('ИТОГО: ' + r.total, W / 2, 242, { size: 16, align: 'center', color: '#ffd84a', outline: true });
     const k = Math.min(1, (r.shown - 2.6) * 3);
     if (k > 0) {
-      c.save(); c.translate((W - 640) / 2 + 560, 250); c.scale(1 + (1 - k) * 2, 1 + (1 - k) * 2);
-      G.text(r.rank, 0, -20, { size: 40, align: 'center', color: r.rank === 'S' ? '#ffd84a' : r.rank === 'A' ? '#8cf08c' : '#8cd0ff', outline: true });
+      c.save(); c.translate((W - 640) / 2 + 588, 276); c.scale(1 + (1 - k) * 2, 1 + (1 - k) * 2);
+      G.text(r.rank, 0, -20, { size: 40, align: 'center', color: G.gradeColor(r.rank), outline: true });
       c.restore();
+      G.text('ОЦЕНКА', (W - 640) / 2 + 588, 236, { size: 7, align: 'center', color: '#c8d0d8' });
       G.text('Звание: ' + r.title, W / 2, 268, { align: 'center', color: '#f06a14' });
     }
   }

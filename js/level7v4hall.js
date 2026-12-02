@@ -193,11 +193,10 @@
       // 6. ложа Господина Икс
       cut('wide'); slide(3); st.boxT = 0; wO.setAnim('fist'); wC.setAnim('fist');
       shout([[150, 300, 'Слава Господину Икс!'], [480, 310, 'Сла-ва! Сла-ва!']], 1.6); yield 1.2;
-      Sound.play('lever'); yield* Scene.tween(0.5, k => { st.box = k; });
+      // окно ложи Господина Икс убрано (владелец): только голос
       st.clap = 0; for (const g of guests) g.clap = false;
       yield 2.6;
       yield* Scene.say('mrx', 'Не нужно благодарности. Всё ради общества.', null);
-      yield* Scene.tween(0.4, k => { st.box = 1 - k; });
       wO.setAnim('stand'); wC.setAnim('stand');
       // 7. сюрприз и прожектор
       cut('stage'); slide(4); sO.setAnim('stand');

@@ -307,7 +307,7 @@ L2.build = function () {
   // 3. ряд гаражей — крыши
   prop('dumpster', 3035); prop('ladder', 3070);
   foe('bomzh', 3250); foe('alkash', 3420, { y: roofY('garages'), x1: 3300, x2: 3560 }); foe('punk', 3600, { y: roofY('garages'), x1: 3480, x2: 3700 });
-  pick('badge', 3500, roofY('garages') - 1); pick('beer', 3690);
+  pick('badge', 3500, roofY('garages') - 120);   // высоко над крышей гаража — залезть и подпрыгнуть pick('beer', 3690);
   D.hints.push({ x: 2990, w: 200, text: 'Залезай на крыши гаражей: с мусорного бака или по лестнице {up}.' });
   // 4. ДК и стела
   prop('bench', 3960); prop('busstop', 4260); prop('tlight', 4660); prop('car', 4860);
@@ -339,7 +339,7 @@ L2.build = function () {
   // 9. набережная
   prop('lamp', 9150); prop('crate', 9400); prop('crate', 9434); prop('crate', 9417, G0 - 30);   // верхний ящик стоит на крышках нижних (верх ящика 0.88 высоты) prop('bench', 9800); prop('lamp', 10250); prop('dumpster', 10500);
   foe('alkash', 9300); foe('punk', 9560); foe('alkash', 9417, { y: G0 - 60, x1: 9405, x2: 9430 }); foe('dogB', 9900); foe('gopnik', 10100); foe('bomzh', 10400); foe('punk', 10700);
-  pick('pie', 9800); pick('badge', 10500); pick('coin', 10250);
+  pick('pie', 9800); pick('badge', 9417, G0 - 205); pick('coin', 10250);   // значок над пирамидой ящиков — залезть и прыгнуть
   D.checkpoints.push({ x: 10950 });
   // 10. парк
   prop('bench', 11250); prop('car', 11700);

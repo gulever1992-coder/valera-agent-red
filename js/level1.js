@@ -120,11 +120,11 @@ L1.build = function () {
   const bonus = kind => {
     // боковая площадка в стороне от пути
     const left = mid(cur) > 320;
-    const w = 70;
-    const x1 = left ? cur.x1 - 64 - w : cur.x2 + 64;
+    const hard = kind === 'badge', w = hard ? 56 : 70, gap = hard ? 82 : 64, up = hard ? 72 : 44;   // значок — дальше и выше: только полным прыжком с разбега
+    const x1 = left ? cur.x1 - gap - w : cur.x2 + gap;
     if (x1 < 16 || x1 + w > 624) return;
-    const bp = P(x1, cur.y - 44, w, 'scaffold', { bonus: true });
-    pick(kind, x1 + w / 2, cur.y - 44); bp.pk = D.pickups[D.pickups.length - 1];
+    const bp = P(x1, cur.y - up, w, 'scaffold', { bonus: true });
+    pick(kind, x1 + w / 2, cur.y - up); bp.pk = D.pickups[D.pickups.length - 1];
   };
   const gulls = (h) => D.gullZones.push({ y1: cur.y - h, y2: cur.y + 40 });
 

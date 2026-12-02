@@ -411,7 +411,7 @@ L3.build = function () {
   const f = (type, x, y = G0) => D.furn.push({ type, x, y });
   const acid = () => {}; // лужи теперь появляются только от плевков мух
   const bug = (type, x, o) => D.bugs.push({ type, x, o });
-  const pick = (kind, x, onType) => D.picks.push({ kind: kind === 'jar' ? 'chalkbox' : kind, x, onType });
+  const pick = (kind, x, onType) => D.picks.push({ kind: kind === 'jar' ? 'chalkbox' : kind, x, onType, dy: kind === 'badge' ? 118 : 0 });   // значок висит над мебелью — запрыгнуть и подпрыгнуть
   const ch = x => D.chand.push({ x });
   // 1. КОРИДОР
   f('shoe', 320); f('coat', 440); f('wardrobe', 720); f('bike', 1000); f('shoe', 1400); f('wardrobe', 1690); f('coat', 1950); f('wardrobe', 2250); f('shoe', 2900); f('bike', 3300);
@@ -472,7 +472,7 @@ L3.Run = class {
     const topOf = (type, x) => { const f = this.furn.filter(p => p.type === type && p.col).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; return f && f.col.y > L3.GROUND - 96 ? f.col.y : L3.GROUND; }; // слишком высоко для прыжка — кладём на пол
     this.spawnFoes = () => wd.enemies = D.bugs.map(b => new L3.Bug(b.type, b.x, b.o || {}));
     this.spawnFoes();
-    this.spawnPicks = keep => wd.pickups = D.picks.map((p, i) => keep && !keep.has(i) ? null : Object.assign(new Game.Pickup(p.kind, p.x, p.onType ? topOf(p.onType, p.x) : L3.GROUND), { src: i })).filter(Boolean);
+    this.spawnPicks = keep => wd.pickups = D.picks.map((p, i) => keep && !keep.has(i) ? null : Object.assign(new Game.Pickup(p.kind, p.x, p.onType ? topOf(p.onType, p.x) - (p.dy || 0) : L3.GROUND), { src: i })).filter(Boolean);
     this.spawnPicks();
     wd.checkpoints = D.checkpoints.map(c => Object.assign({ active: false }, c));
     this.acid = D.acid;

@@ -41,7 +41,7 @@ L5.Level = class {
       this.pick.push({ x: a.x, y: a.y, kind: PK[i % 6], t: Math.random() * 6 });
     }
     this.badgeGot = this.badgeGot || {};
-    [0.22, 0.4, 0.78].forEach((f, i) => { const q = Math.round(L5.LEN * f); if (this.badgeGot[i] || q < s + 200) return; const a = L5.at(q, { lane: (i - 1) * 28 }); this.pick.push({ x: a.x, y: a.y, kind: 'badge', bi: i, t: 0 }); });
+    [0.22, 0.4, 0.78].forEach((f, i) => { const q = Math.round(L5.LEN * f); if (this.badgeGot[i] || q < s + 200) return; const a = L5.at(q, { lane: [50, -52, 50][i] }); this.pick.push({ x: a.x, y: a.y, kind: 'badge', bi: i, t: 0 }); });
     this.nameIdx = -1;
     if (!o.silent) { this.mode = 'drive'; Music.play('chase'); this.hint = 0; if (typeof Pager !== 'undefined') Pager.tip('Стрелки — руль. Пробел — ручник. X — Вова стреляет. C — газовая граната. Q — гудок.'); }   // подсказка управления — в пейджер (бегущая строка внизу нечитабельна)
     for (let i = 0; i < 2 && !o.silent && s < L5.S_MATCH - 700; i++) this.spawnCop('patrol', true);

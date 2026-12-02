@@ -94,7 +94,7 @@ const HUD = {};
   };
 
   // что реально можно собрать на уровне — для HUD, меню и итогов (не показываем то, чего на уровне нет)
-  const HAS = { 1: { badges: 3, food: 1, deflect: 1 }, 2: { badges: 3, food: 1, deflect: 1 }, 3: { badges: 3 }, 4: { badges: 3 }, 5: { badges: 3 },
+  const HAS = { 1: { badges: 3, food: 1, deflect: 1 }, 2: { badges: 3, food: 1, deflect: 1 }, 3: { badges: 3, food: 1 }, 4: { badges: 3, food: 1 }, 5: { badges: 3 },
     6: { badges: 3, food: 1 }, 7: { badges: 3, food: 1 }, 8: { badges: 3, food: 1 }, 9: { badges: 3, food: 1 }, 10: { badges: 3, food: 1 } };
   G.levelHas = function (id, st) {
     const h = HAS[id] || {}; st = st || {};
@@ -104,7 +104,7 @@ const HUD = {};
   HUD.drawRight = function (c, world) {
     const lv = App.level || {}, st = lv.stats || (world && world.stats) || {};
     const score = world && world.score != null ? world.score : lv.score || 0;
-    G.text('ОЧКИ ' + String(score).padStart(6, '0'), W - 8, 6, { size: 8, align: 'right', color: '#ffd84a', outline: true });
+    G.text('ОЧКИ ' + String(G.pts(score)).padStart(5, '0'), W - 8, 6, { size: 8, align: 'right', color: '#ffd84a', outline: true });
     // значки «Ударник»: плашка с подписью, 3 ячейки и счёт; на уровнях без значков — не рисуем
     const N = G.levelHas(lv.id || 1, st).badges; if (!N) return;     // ячеек столько, сколько значков на уровне
     const got = Math.min(N, st.secrets || 0), lw = Math.ceil(Math.max(G.textWidth('УДАРНИК', 7), G.textWidth(N + '/' + N, 8))) + 10, pw = lw + N * 19 + 6, px = W - 6 - pw, py = 17, ph = 24;     // ширина — по тексту, ячейки после подписи

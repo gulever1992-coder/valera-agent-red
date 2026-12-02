@@ -9,7 +9,7 @@ const H = 360, WIDE = (() => {
   return Math.max(640, Math.min(800, Math.round(180 * a) * 2));
 })();
 let W = 640;
-const G = { W, H, t: 0, dt: 0, debug: false, VER: '1173' };
+const G = { W, H, t: 0, dt: 0, debug: false, VER: '1180' };
 window.G = G;
 
 const canvas = document.getElementById('game');
@@ -354,6 +354,7 @@ const FX = {
     c.globalAlpha = 1;
   },
   popText(x, y, text, color = '#ffd84a', size = 8) {
+    if (typeof text === 'string') text = text.replace(/\+(\d{2,})/g, (m, n) => '+' + G.pts(+n));   // очки в новой шкале (G.pts)
     this.spawn({ x, y, vy: -50, grav: 0, life: 1.0, type: 'text', text, color, size });
   },
 };
