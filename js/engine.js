@@ -390,14 +390,62 @@ G.img = {};
 // отложенный вызов, который не срабатывает после выхода в меню / смены уровня
 G.epoch = 0;
 G.later = (fn, ms) => { const e = G.epoch, lv = typeof App !== 'undefined' ? App.level : null; return setTimeout(() => { if (G.epoch === e && (typeof App === 'undefined' || App.level === lv)) fn(); }, ms); };
-G.loadImage = src => new Promise(res => {
-  const ver = s => s + (s.indexOf('?') < 0 ? '?v=' + G.VER : '');
+// Ограничиваем число одновременных загрузок: мобильный Safari может
+// терять изображения при одновременной загрузке сотен атласов и фонов.
+const imageQueue = [], imageInFlight = new Map();
+const imageLimit = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches ? 6 : 12;
+let imageActive = 0;
+const imageURL = (src, retry = false) => {
+  const url = src + (src.indexOf('?') < 0 ? '?v=' + G.VER : '');
+  return retry ? url + '&retry=' + Date.now() : url;
+};
+function imageAttempt(url) {
+  return new Promise(resolve => {
+    const im = new Image();
+    let done = false;
+    const finish = ok => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      im.onload = im.onerror = null;
+      if (!ok) { im.removeAttribute('src'); resolve(null); }
+      else resolve(im);
+    };
+    const timer = setTimeout(() => finish(false), 20000);
+    im.onload = () => finish(im.naturalWidth > 0 && im.naturalHeight > 0);
+    im.onerror = () => finish(false);
+    im.src = url;
+  });
+}
+async function loadImageWithRetry(src) {
   const webp = window.WEBP_OK && WEBP_OK.has(src) ? src.replace(/\.(png|jpe?g)$/i, '.webp') : null;
-  const im = new Image();
-  im.onload = () => res(im);
-  im.onerror = () => { if (webp && im.src.indexOf('.webp') >= 0) im.src = ver(src); else res(null); };
-  im.src = ver(webp || src);
-});
+  let im = await imageAttempt(imageURL(webp || src));
+  if (!im && webp && webp !== src) im = await imageAttempt(imageURL(src));
+  if (!im) {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    im = await imageAttempt(imageURL(src, true));
+  }
+  if (!im) console.warn('Image failed:', src);
+  return im;
+}
+function pumpImages() {
+  while (imageActive < imageLimit && imageQueue.length) {
+    const job = imageQueue.shift();
+    imageActive++;
+    loadImageWithRetry(job.src).catch(() => null).then(img => {
+      imageActive--; imageInFlight.delete(job.src); job.resolve(img); pumpImages();
+    });
+  }
+}
+G.loadImage = (src, priority = false) => {
+  if (imageInFlight.has(src)) return imageInFlight.get(src);
+  const promise = new Promise(resolve => {
+    const job = { src, resolve };
+    if (priority) imageQueue.unshift(job); else imageQueue.push(job);
+  });
+  imageInFlight.set(src, promise);
+  pumpImages();
+  return promise;
+};
 // качественное уменьшение (для «пиксельного» вида)
 G.downscale = function (img, w, h) {
   let cur = img, cw = img.width, ch = img.height;
