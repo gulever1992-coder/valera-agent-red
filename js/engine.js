@@ -9,7 +9,7 @@ const H = 360, WIDE = (() => {
   return Math.max(640, Math.min(800, Math.round(180 * a) * 2));
 })();
 let W = 640;
-const G = { W, H, t: 0, dt: 0, debug: false, VER: '1180' };
+const G = { W, H, t: 0, dt: 0, debug: false, VER: '1210' };
 window.G = G;
 
 const canvas = document.getElementById('game');
@@ -102,7 +102,17 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { const a = Input.bind[e.code]; if (a) Input.release(a); });
 window.addEventListener('blur', () => { Input.down = {}; });
 // сенсорное управление — js/touch.js; здесь только клик мышью = «дальше»
-canvas.addEventListener('mousedown', () => { Sound.unlock(); Input.press('start'); setTimeout(() => Input.release('start'), 50); });
+canvas.addEventListener('mousedown', e => {
+  Sound.unlock();
+  if (G.App?.state === 'shop' || G.App?.state === 'title') {
+    if (e.button !== 0 || G.Touch?.on) return;
+    const r = canvas.getBoundingClientRect();
+    const x = (e.clientX-r.left)*G.viewW/r.width, y = (e.clientY-r.top)*H/r.height;
+    if (G.App.state === 'shop') { Shop.tap(x,y); return; }
+    if (!G.titlePick(x,y)) return;
+  }
+  Input.press('start'); setTimeout(() => Input.release('start'), 50);
+});
 G.Input = Input;
 
 // ---------- звук (синтез WebAudio, без файлов) ----------
@@ -187,6 +197,13 @@ const Sound = {
       case 'clank': s.tone(1400 * p, 0.12, { type: 'square', vol: 0.08, slide: 1100 * p }); s.tone(2100 * p, 0.2, { type: 'triangle', vol: 0.08 }); break;
       case 'warn': s.tone(880, 0.06, { vol: 0.08 }); break;
       case 'blip': s.tone(p, 0.035, { type: 'square', vol: 0.05 }); break;
+      case 'grumble':
+        // Три низких слога в стиле звуков реплик игры.
+        for (const [delay, hz, dur] of [[0,126,0.13],[0.16,109,0.09],[0.29,118,0.21]]) {
+          s.tone(hz, dur, { type: 'sawtooth', slide: hz * 0.72, vol: 0.054, delay });
+          s.tone(hz * 3, dur, { type: 'triangle', slide: hz * 2.3, vol: 0.06, delay });
+        }
+        break;
       case 'stomp': s.noise(0.1, { freq: 300, vol: 0.4 }); s.tone(60, 0.12, { type: 'sine', vol: 0.35 }); break;
       case 'boom': s.noise(0.6, { freq: 800, slide: 60, vol: 0.5 }); s.tone(55, 0.5, { type: 'sine', vol: 0.4, slide: 30 }); break;
       case 'crow': [[520, 600, 0, 0.11], [600, 640, 0.13, 0.1], [700, 760, 0.25, 0.12], [780, 520, 0.4, 0.55]].forEach(([a, b, d, l]) => { s.tone(a, l, { type: 'sawtooth', vol: 0.11, slide: b, delay: d }); s.tone(a * 1.5, l, { type: 'square', vol: 0.03, slide: b * 1.5, delay: d }); }); break;

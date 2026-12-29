@@ -135,7 +135,7 @@ Game.Player = class {
     this.throwT = 0; this.throwDone = false; this.hurtT = 0; this.idleT = 0; this.idle = null; this.dropT = 0;
     this.ammo = { nuts: 0, wrench: 0, bricks: 0, bottles: 0 }; this.weapon = 'nuts'; this.bottleHits = 0; this.crouch = false;
     this.dead = false; this.deadT = 0; this.controls = true; this.headH = 86; this.voice = 260;
-    this.anim = 'stand'; this.animT = 0; this.landT = 0; this.stompPh = 0; this.forcePose = null;
+    this.anim = 'stand'; this.animT = 0; this.landT = 0; this.forcePose = null;
   }
   get box() { return this.crouch ? { x: this.x - 11, y: this.y - 44, w: 22, h: 43 } : { x: this.x - 10, y: this.y - 70, w: 20, h: 69 }; }
   hurt(dmg, fromX, world) {
@@ -290,32 +290,15 @@ Game.Player = class {
     }
 
     }
-    // ---- idle-кривляния ----
-    if (this.onGround && !anyInput && !this.atk && this.throwT <= 0 && Math.abs(this.vx) < 5) {
+    // Старая реакция на пейджер и редкие жесты после первого обращения к игроку.
+    if (ctl && this.onGround && !anyInput && !this.atk && this.throwT <= 0 && Math.abs(this.vx) < 5) {
       this.idleT += dt;
-      if (!this.idle && this.idleT > 3.2) {
-        const kinds = ['hips', 'hips', 'scratch', 'yawn', 'belly'];
-        const k = U.choice(kinds);
-        this.idle = { kind: k, t: 0, dur: k === 'hips' ? 3.4 : 2.6 };
-        const lines = {
-          hips: ['Ну?! Долго ещё?', 'Я жду!', 'Чё смотришь? Играй!', 'Эй! Там, за экраном!'],
-          scratch: ['Хмм...', 'Так, куда я шёл?', 'Где мои пельмени?'],
-          yawn: ['Ааааууу...', 'Скукотища...'],
-          belly: ['Пельменей бы...', 'Урчит...', 'Обед скоро?'],
-        };
-        if (Math.random() < 0.8) G.say(this, U.choice(lines[k]), 1.8);
-        this.facing = k === 'hips' ? this.facing : this.facing;
+      if (!this.idle && this.idleT >= 10 && !this.bottleHits && (!this.animSet || this.animSet === 'valeraCity')) {
+        this.idle = {kind: U.choice(['scratch','yawn','belly']), t: 0, dur: 2.6};
+        this.idleT = 0;
       }
-      if (this.idle) {
-        this.idle.t += dt;
-        if (this.idle.kind === 'hips') {
-          const ph = (this.animT * 4.5 / 5) % 1;
-          if (this.stompPh < 0.6 && ph >= 0.6) { Sound.play('stomp'); FX.dust(this.x + 6, this.y, 3); G.shake(1, 0.08); }
-          this.stompPh = ph;
-        }
-        if (this.idle.t > this.idle.dur) { this.idle = null; this.idleT = 1.0; }
-      }
-    } else if (!anyInput && this.idle && !this.onGround) this.idle = null;
+      if (this.idle && (this.idle.t += dt) >= this.idle.dur) this.idle = null;
+    } else { this.idle = null; this.idleT = 0; }
 
     this.choosePose(dt);
   }
@@ -391,6 +374,7 @@ Game.Player = class {
   }
   draw(c, camX, camY) {
     if (this.inv > 0 && !this.dead && ((this.inv * 16) | 0) % 2 === 0) return;
+    if (G.Impatient.draw(c, this, this.x - camX, this.y - camY, this.facing)) return;
     Spr.drawAnim(c, this.animSet || 'valera', this.anim, this.animT, this.x - camX, this.y - camY, this.facing, this.drawOpts ? this.drawOpts() : {});
   }
 };

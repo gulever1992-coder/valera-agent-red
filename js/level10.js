@@ -5,7 +5,6 @@ const L10 = { img: {}, ready: false, PARTS: {} };
 WHO.yurik = WHO.yurik || { name: 'ЮРИК', color: '#7fd0ff', voice: 105 };
 WHO.basov = WHO.basov || { name: 'БАСОВ', color: '#e0b070', voice: 80 };
 WHO.sub1 = WHO.sub1 || { name: 'ПОДВОДНИК', color: '#9fc0d0', voice: 95 };
-WHO.sub2 = WHO.sub2 || { name: 'КАПИТАН', color: '#d0d8e0', voice: 75 };
 WHO.semen = WHO.semen || { name: 'СЕМЁН', color: '#7cff6a', voice: 60 };
 (() => {
   const D = () => window.L10D;
@@ -27,14 +26,15 @@ WHO.semen = WHO.semen || { name: 'СЕМЁН', color: '#7cff6a', voice: 60 };
     if (L10.MIDA) await Promise.all(['jpg', 'png'].flatMap(e => L10.MIDA[e].map(n => [n, e])).map(async ([n, e]) => { try { L10.img['mid_' + n] = await G.loadImage('assets/l10/mid/' + n + '.' + e + '?v=' + G.VER); } catch (er) {} }));     // катсцена mid (джетпак сбит)
     for (const n of names) { L10.N[n] = {}; (D()[n].n || []).forEach((nm, i) => L10.N[n][nm] = i); }
     G.portraits = G.portraits || {};
-    await Promise.all(['yurik', 'basov', 'sub1', 'sub2', 'semen', 'valera6', 'sailor', 'capt'].filter(k => !G.portraits[k]).map(async k => { try { G.portraits[k] = await G.loadImage('assets/spr/p_' + k + '.png'); } catch (e) {} }));
+    await Promise.all(['yurik', 'basov', 'sub1', 'semen', 'valera6', 'sailor', 'capt'].filter(k => !G.portraits[k]).map(async k => { try { G.portraits[k] = await G.loadImage('assets/spr/p_' + k + '.png'); } catch (e) {} }));
     L10.ready = true;
   };
   L10.has = sh => !!(D()[sh] && L10.img[sh]);
-  L10.fr = (sh, i) => { const d = D()[sh]; if (!d) return null; return d.f[typeof i === 'number' ? i : L10.N[sh][i]]; };
+  L10.fr = (sh, i) => { const d = D()[sh]; if (!d) return null; return d.f[typeof i === 'number' ? i : L10.N[sh]?.[i]]; };
   // кадр листа: якорь (x, y); s — масштаб; o: rot, flip, a, sx, sy, add, comp
   L10.spr = (c, sh, i, x, y, s = 1, o = {}) => {
     const f = L10.fr(sh, i), im = L10.img[sh]; if (!f || !im) return;
+    if (Spr.valeraPose?.(c, sh, typeof i === 'number' ? i : L10.N[sh]?.[i], x, y, s, o)) return;
     const k = s * 0.5;
     c.save(); c.translate(x, y);
     if (o.rot) c.rotate(o.rot);

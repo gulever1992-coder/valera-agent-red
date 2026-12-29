@@ -14,6 +14,12 @@ L5.drawCar = function (c, fr, x, y, flip = 1, sc = 1, t = 0, o = {}) {
   c.save(); c.translate(x, y + bob); c.rotate(rot); c.scale(sc, sc);
   const bh = (body >= 4 ? 93 : 65.5) / 2; // половина высоты кадра в логических px
   Spr.drawC(c, 'l5kop', body, 0, -bh + 3, 0, 1);
+  if (fr >= 2 && fr <= 5 && !o.empty && Spr.valeraPose) {
+    // Driver changes only after the roadside handover. Keep the door frame and wheels.
+    c.save(); c.beginPath(); c.moveTo(-0.5,-54); c.lineTo(27,-54); c.lineTo(39,-32); c.lineTo(-0.5,-32); c.clip();
+    Spr.draw(c,'valeraFlow','R13',13,-7,1,{scale:0.6});
+    c.restore();
+  }
   for (const wx of [w[0], w[1]]) Spr.drawC(c, 'l5kop', 7, wx, -bh + 3 + w[2] + 7, (o.wheel || 0), 0.6);
   c.restore();
 };
@@ -51,7 +57,7 @@ L5.cityBg = function () {
 
 L5.sceneIntro = level => function* () {
   const city = L5.cityBg(), GY = L2.GROUND + 34;
-  const val = new G.Actor('valera4', 0, GY, 1), vov = new G.Actor('vova', 0, GY, 1);
+  const val = new G.Actor('valera4fist', 0, GY, 1), vov = new G.Actor('vova', 0, GY, 1);
   val.visible = vov.visible = false;
   const vg = new G.Actor('vovagun', 0, 0, -1); try { vg.setAnim('hold'); } catch (e) {}
   let climb = 0, wh = 0, scroll = 0, speed = 200, carX = 250, carFr = 0, sway = 0, bob = 0, t = 0, pol = null, glassK = 0, fade = 1, bullets = [], gun = false, shake = 0, smoke = true, flashCop = 0, crash = 0, parked = false, cx0 = 0;
@@ -158,12 +164,12 @@ L5.sceneMatch = level => function* () {
 // --- 3. Финал: финиш на краю обрыва у моря, Граблионок сбрасывает «копейку» вниз, затем комикс
 L5.sceneEnd = level => function* () {
   const bg = L5.img.l5_cliff_bg, GY = 300, FY = GY + 18;
-  const val = new G.Actor('valera4', 150, FY, 1), vov = new G.Actor('vova', 118, FY, 1);
+  const val = new G.Actor('valera4fist', 150, FY, 1), vov = new G.Actor('vova', 118, FY, 1);
   let carX = 330, carY = GY + 4, carRot = 0, carVis = true, carFr = 2, mx = -260, mFr = 0, mVis = true, fade = 1, shake = 0, t = 0, fall = 0, vy = 0;
   level.drawScene = c => {
     c.save(); c.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     if (bg) c.drawImage(bg, 0, 0, W, H); else { c.fillStyle = '#c8a070'; c.fillRect(0, 0, W, H); }
-    if (carVis) L5.drawCar(c, carFr, carX, carY, 1, 1, t, { speed: 0, rot: carRot });
+    if (carVis) L5.drawCar(c, carFr, carX, carY, 1, 1, t, { speed: 0, rot: carRot, empty: val.visible });
     if (mVis && L5.has('l5msd')) {
       // золотистый матиз Граблионка: кузов (кадры 0 цел, 1 разбит) + вращающиеся колёса (кадр 2)
       // арки замерены по листу (dx от центра кадра, dy оси от низа кузова): цел −100/+94, разбит −101/+91; колёса 0.82, верх колеса = верх арки

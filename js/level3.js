@@ -7,8 +7,8 @@ L3.ROOMS = [
   { key: 'wall_corridor', name: 'КОРИДОР', x0: 0, x1: 3600 },
   { key: 'wall_kitchen', name: 'КУХНЯ', x0: 3600, x1: 6400 },
   { key: 'wall_living', name: 'ГОСТИНАЯ', x0: 6400, x1: 9800 },
-  { key: 'wall_bedroom', name: 'СПАЛЬНЯ', x0: 9800, x1: 12800 },
-  { key: 'wall_balcony', name: 'БАЛКОН', x0: 12800, x1: 15400 },
+  { key: 'wall_balcony', name: 'БАЛКОН', x0: 9800, x1: 12400 },
+  { key: 'wall_bedroom', name: 'СПАЛЬНЯ', x0: 12400, x1: 15400 },
 ];
 L3.W = 15400; L3.WCX = L3.W - 110; // стена с дверью в туалет
 // камера 1:1, как в уровнях 1-2: стена нарисована на весь кадр в масштабе Валеры
@@ -148,6 +148,9 @@ L3.Player = class extends Game.Player {
     else if (Math.abs(this.vx) > 20) a = 'run';
     else if (this.idle) a = 'angry';
     else a = 'stand';
+    if (this.animSet === 'valera3' || this.animSet === 'valera3swat') {
+      this.animSet = this.weapon === 'swatter' && Spr.ANIM.valera3swat ? 'valera3swat' : 'valera3';
+    }
     this.setAnim(a);
   }
 };
@@ -436,19 +439,19 @@ L3.build = function () {
   bug('roach', 6620); bug('roach', 6780); bug('fly', 7000); bug('fly', 7120); bug('bedbug', 7300); bug('spider', 7560); bug('roach', 7950); bug('mini', 8100); bug('mini', 8130); bug('mini', 8160); bug('fly', 8500); bug('roach', 8700); bug('bedbug', 8950); bug('moth', 9100); bug('roach', 9300); bug('fly', 9550); bug('roach', 9680);
   pick('jar', 7020, 'tv'); pick('badge', 6700, 'sofa'); pick('dichlorvos', 7420, 'unit'); pick('battery', 8300, 'ctable'); pick('bread', 8620, 'sofa'); pick('chalkbox', 9020, 'unit'); pick('pelmeni3', 9420, 'armchair');
   D.hints.push({ x: 7300, w: 200, text: 'На стенке — ДИХЛОФОС: уничтожает всех насекомых на экране!' });
-  // 4. СПАЛЬНЯ
+  // 4. БАЛКОН
   D.checkpoints.push({ x: 9860 });
-  f('bed', 10020); f('dresser', 10320); f('wardrobe2', 10620); f('doll1', 10820); f('bed', 11120); f('dresser', 11520); f('doll2', 11720); f('wardrobe2', 12020); f('dresser', 12420);
-  acid(10160, 10250); acid(10700, 10900); acid(11280, 11450); acid(11800, 11950); acid(12200, 12350);
-  ch(10450); ch(11620);
-  bug('moth', 9950); bug('moth', 10100); bug('bedbug', 10220); bug('roach', 10450); bug('spider', 10640); bug('fly', 10820); bug('bedbug', 11000); bug('roach', 11250); bug('mini', 11400); bug('mini', 11430); bug('spider', 11660); bug('fly', 11900); bug('roach', 12100); bug('bedbug', 12300); bug('roach', 12620);
-  pick('jar', 10320, 'dresser'); pick('battery', 10620, 'wardrobe2'); pick('tp', 11120, 'bed'); pick('pelmeni3', 11520, 'dresser'); pick('jar', 12020, 'wardrobe2');
-  // 5. БАЛКОН
-  D.checkpoints.push({ x: 12860 });
-  f('shelf', 13000); f('fridge2', 13320); f('boxes', 13620); f('shelf', 14000); f('boxes', 14320); f('fridge2', 14720); f('boxes', 15020);
-  acid(13100, 13250); acid(13700, 13900); acid(14420, 14620); acid(14800, 14950);
-  bug('fly', 13000); bug('fly', 13200); bug('fly', 13500); bug('roach', 13420); bug('bedbug', 13820); bug('spider', 14100); bug('roach', 14220); bug('fly', 14500); bug('bedbug', 14640); bug('roach', 14900); bug('fly', 15100); bug('roach', 15220);
-  pick('jar', 13320, 'fridge2'); pick('badge', 14320, 'boxes'); pick('pelmeni3', 14000, 'shelf'); pick('battery', 14720, 'fridge2'); pick('chalkbox', 15020, 'boxes');
+  f('shelf', 10000); f('fridge2', 10320); f('boxes', 10620); f('shelf', 11000); f('boxes', 11320); f('fridge2', 11720); f('boxes', 12020);
+  acid(10100, 10250); acid(10700, 10900); acid(11420, 11620); acid(11800, 11950);
+  bug('fly', 10000); bug('fly', 10200); bug('fly', 10500); bug('roach', 10420); bug('bedbug', 10820); bug('spider', 11100); bug('roach', 11220); bug('fly', 11500); bug('bedbug', 11640); bug('roach', 11900); bug('fly', 12100); bug('roach', 12220);
+  pick('jar', 10320, 'fridge2'); pick('badge', 11320, 'boxes'); pick('pelmeni3', 11000, 'shelf'); pick('battery', 11720, 'fridge2'); pick('chalkbox', 12020, 'boxes');
+  // 5. СПАЛЬНЯ
+  D.checkpoints.push({ x: 12460 });
+  f('bed', 12620); f('dresser', 12920); f('wardrobe2', 13220); f('doll1', 13420); f('bed', 13720); f('dresser', 14120); f('doll2', 14320); f('wardrobe2', 14620); f('dresser', 15020);
+  acid(12760, 12850); acid(13300, 13500); acid(13880, 14050); acid(14400, 14550); acid(14800, 14950);
+  ch(13050); ch(14220);
+  bug('moth', 12550); bug('moth', 12700); bug('bedbug', 12820); bug('roach', 13050); bug('spider', 13240); bug('fly', 13420); bug('bedbug', 13600); bug('roach', 13850); bug('mini', 14000); bug('mini', 14030); bug('spider', 14260); bug('fly', 14500); bug('roach', 14700); bug('bedbug', 14900); bug('roach', 15220);
+  pick('jar', 12920, 'dresser'); pick('battery', 13220, 'wardrobe2'); pick('tp', 13720, 'bed'); pick('pelmeni3', 14120, 'dresser'); pick('jar', 14620, 'wardrobe2');
   return D;
 };
 

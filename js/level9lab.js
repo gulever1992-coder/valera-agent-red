@@ -148,7 +148,7 @@
       const shoot = (ang, oy = 0) => P.bul.push({ x: mx, y: my + oy, vx: Math.cos(ang) * w.sp, vy: Math.sin(ang) * w.sp, dmg: w.dmg, w: P.weap, t: 0, hits: [] });
       if (w.dual) { shoot(ang, -3); shoot(ang + 0.06, 3); } else shoot(ang + (w.spread ? rnd(-w.spread, w.spread) : 0));
       Sound.play(P.weap === 'rocket' ? 'boom' : P.weap === 'plasma' ? 'zap' : 'shot', P.weap === 'rocket' ? 0.4 : 1);
-      P.fx.push({ sh: 'fxL9', fr: ['muzzle'], x: mx, y: my, s: P.weap === 'mini' ? 0.5 : 0.35, t: 0, life: 0.06, rot: ang, add: 1 });
+      P.fx.push({ sh: 'fxL9', gunFlash: true, fr: ['muzzle'], x: mx, y: my, s: P.weap === 'mini' ? 0.5 : 0.35, t: 0, life: 0.06, rot: ang, add: 1 });
     },
     throwGren() { const [mx, my] = P.muzzle(); P.bul.push({ x: mx, y: my - 6, vx: P.dir * 230, vy: -320, grav: 1, dmg: 6, w: 'gren', t: 0, hits: [], blast: 52 }); Sound.play('throw'); },
     blast(x, y, r, dmg) {
@@ -208,12 +208,13 @@
       P.drawWorld(c);
       for (const f of P.foes) if (f.behind) f.draw(c);
       for (const f of P.foes) if (!f.behind) f.draw(c);
+      P.flashPoint = null;
       P.drawValera(c);
       P.drawRails(c);
       if (Scene.active && P.bul.length) P.bul = [];     // в катсцене пули не летят — не оставлять их висеть в воздухе
       for (const b of P.bul) P.drawBullet(c, b);
       for (const e of P.ebul) { if (e.draw) e.draw(c, e); else S(c, 'fxL9', e.fr || 'fireball', e.x, e.y, e.s || 0.4, { rot: Math.atan2(e.vy, e.vx) }); }
-      for (const f of P.fx) { const i = Math.min(f.fr.length - 1, f.t / f.life * f.fr.length | 0); S(c, f.sh, f.fr[i], f.x, f.y, f.s, { rot: f.rot || 0, add: f.add, a: f.fade ? clamp((f.life - f.t) / (f.life * 0.4), 0, 1) : 1 }); }
+      for (const f of P.fx) { const i = Math.min(f.fr.length - 1, f.t / f.life * f.fr.length | 0); const at = f.gunFlash && P.flashPoint; S(c, f.sh, f.fr[i], at ? at[0] : f.x, at ? at[1] : f.y, f.s, { rot: f.rot || 0, add: f.add, a: f.fade ? clamp((f.life - f.t) / (f.life * 0.4), 0, 1) : 1 }); }
       M.drawFront && M.drawFront(c, P);
       c.restore();
       M.drawOver && M.drawOver(c, cx, cy, P);
@@ -255,6 +256,7 @@
       if (P.lv.dead && P.lv.dead > 0.3 && !P.melted) { S(c, 'vClimb9', 'down', P.x, P.y, 1, { flip: P.dir < 0 }); return; }     // растворившийся в котле — без тела
       if (P.hide) return;     // спрятан картой (например, внутри капсулы-лифта)
       if (P.inv > 0 && (P.t * 16 | 0) % 2 && P.st !== 'hurt') return;
+      if (G.Impatient.draw(c, P, P.x, P.y + 1, P.dir)) return;
       const fl = P.dir < 0; let sh = 'vAim9', fr = 'stand';
       const run4 = (P.t * 10 | 0) % 4, run8 = (P.t * 12 | 0) % 8;
       if (P.st === 'climb') { sh = 'vClimb9'; fr = 'c' + ((P.climbT * 8 | 0) % 4); }
@@ -265,9 +267,14 @@
       else if (P.st === 'crouch') fr = P.aim === 'cdiag' ? 'crouchDiag' : P.fireA > 0 ? 'crouchFire' : 'crouch';
       else if (P.st === 'run') { if (P.aim === 'diag') { sh = 'vRunUD9'; fr = 'u' + run4; } else if (P.aim === 'down') { sh = 'vRunUD9'; fr = 'd' + run4; } else { sh = 'vRun9'; fr = 'r' + run8; } }
       else fr = P.aim === 'diag' ? 'diag' : P.aim === 'up' ? 'up' : P.aim === 'down' ? 'down' : P.fireA > 0 ? 'fire' : 'stand';
+      if (P.st === 'butt' && P.weap !== 'rifle' && Spr.valeraPose?.(c, 'butt_' + P.weap, Math.min(3, P.stT / 0.32 * 4 | 0), P.x, P.y + 1, 1, { flip: fl })) return;
       if (P.weap !== 'rifle' && L9D['vJump9_' + P.weap] && (sh === 'vClimb9' && (fr === 'hit' || fr === 'stagger') || sh === 'vRoll9')) {     // эти кадры есть только с автоматом — берём позы с текущим оружием, чтобы не мигал автомат
         if (sh === 'vClimb9') { sh = 'vJump9'; fr = 'land'; } else if (fr.startsWith('roll')) { sh = 'vJump9'; fr = ['flip1', 'flip2', 'flip3', 'land'][+fr.slice(4)]; } else { sh = 'vAim9'; fr = 'fire'; } }
       if (P.weap !== 'rifle' && L9D[sh + '_' + P.weap]) sh += '_' + P.weap;     // в руках то оружие, которое подобрал
+      if (P.fireA > 0 && !['roll','butt','hurt','climb'].includes(P.st) && !fr.startsWith('flip')) {
+        const muzzle = Spr.valeraMuzzle?.(sh, L9.N[sh]?.[fr]);
+        if (muzzle) P.flashPoint = [P.x + P.dir * muzzle[0], P.y + 1 + muzzle[1]];
+      }
       S(c, sh, fr, P.x, P.y + 1, 1, { flip: fl });     // присед в том же масштабе, что и стойка (голова и тело не уменьшаются)
     },
     drawBullet(c, b) {

@@ -112,7 +112,11 @@ L5.tex = function (id) {
   const k = +id.slice(1);
   if (id[0] === 'f' && L5.img.l5_facades) t = { img: L5.img.l5_facades, sx: (k % 4) * 256, sy: Math.floor(k / 4) * 170, sw: 256, sh: 170 };
   else if (id[0] === 'e' && L5.img.l5_elev) t = { img: L5.img.l5_elev, sx: (k % 4) * 512, sy: Math.floor(k / 4) * 340, sw: 512, sh: 340 };
-  else if (id[0] === 'r' && L5.img.l5_roofs) t = { img: L5.img.l5_roofs, sx: (k % 2) * 640, sy: Math.floor(k / 2) * 240, sw: 640, sh: 240 };
+  else if (id === 'rTower' && L5.img.l5_roofs) {
+    // 100:90 — берём участок кровли с антенной без растяжения широкого листа.
+    const roof = L5.tex('r13');
+    t = { ...roof, sx: roof.sx + 127, sw: 267 };
+  } else if (id[0] === 'r' && L5.img.l5_roofs) t = { img: L5.img.l5_roofs, sx: (k % 2) * 640, sy: Math.floor(k / 2) * 240, sw: 640, sh: 240 };
   else if (id[0] === 't' && L5.tc && L5.tc[k]) t = { img: L5.tc[k], sx: 0, sy: 0, sw: 128, sh: 128 };
   return L5._tex[id] = t || { img: null, sx: 0, sy: 0, sw: 1, sh: 1, color: L5.TILECOL[k] || '#6a6a6a' };
 };
@@ -184,7 +188,7 @@ L5.LAND = [
   // улица Ленина (на запад, y=245) и Сквер ветеранов
   { axis: 'h', c: 245, t: 780, side: -1, r: 'r2', name: 'МУЗЕЙ', fw: 280, dp: 100, H: 46, e: 'e2', tint: '#c06050', x: { pitch: 14, roofTile: 8 }, feats: ['chimneys'] },
   { axis: 'h', c: 245, t: 690, side: 1, r: 'r11', name: 'ДОМ-ДУГА', fw: 520, dp: 110, H: 150, e: 'e13', tint: '#e6e6e0', feats: ['antenna', 'vents'] },
-  { axis: 'h', c: 245, t: 625, side: -1, r: 'r17', name: 'СТЕЛА', fw: 100, dp: 90, H: 210, e: 'e19', tint: '#3a3a40', x: { spire: true } },
+  { axis: 'h', c: 245, t: 625, side: -1, r: 'rTower', name: 'СТЕЛА', fw: 100, dp: 90, H: 210, e: 'e19', tint: '#3a3a40', x: { spire: true } },
   // Железнодорожная (на запад, y=325)
   { axis: 'h', c: 325, t: 520, side: -1, r: 'r9', name: 'БОЛЬНИЦА', fw: 360, dp: 110, H: 70, e: 'e10', tint: '#e8d8a0', x: { portico: true }, feats: ['vents'] },
   { axis: 'h', c: 325, t: 500, side: 1, r: 'r12', name: 'ТЕАТР', fw: 300, dp: 130, H: 66, e: 'e14', tint: '#b09080' },

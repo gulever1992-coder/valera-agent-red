@@ -2,7 +2,7 @@
 // ============ Ур.7 v4: катсцены и класс уровня ============
 // Сцены на отдельном фоне — через L7.stage (трасса, салон фургона, трос, финал); сцены на карте — Scene.run поверх V4.Run.
 Object.assign(WHO, {
-  stas: { name: 'СТАС', color: '#8cc8ff', voice: 250 }, maxim: { name: 'МАКСИМ', color: '#e0c070', voice: 200 }, biker7: { name: 'БАЙКЕР', color: '#e08050', voice: 110 },
+  stas: { name: 'СТАС', color: '#8cc8ff', voice: 250 }, biker7: { name: 'БАЙКЕР', color: '#e08050', voice: 110 },
   leather: { name: 'КОЖАНЫЙ', color: '#f070c0', voice: 300 }, cmd7: { name: 'СПЕЦНАЗ НА ВХОДЕ', color: '#8ac070', voice: 160 }, cmdr7: { name: 'ГЛАВАРЬ СПЕЦНАЗА', color: '#8ac070', voice: 130 },
   deniso: { name: 'ДЕНИС О.', color: '#d0d0ff', voice: 230 }, denisch: { name: 'ДЕНИС Ч.', color: '#f0f0f0', voice: 270 }, mrx: { name: 'ГОСПОДИН ИКС', color: '#ff4040', voice: 90 },
   grab: { name: 'ГРАБЛИОНОК', color: '#ffd84a', voice: 320 }, bomzh: { name: 'БОМЖ', color: '#c8a070', voice: 140 },
@@ -28,7 +28,7 @@ V4.tileLayer = function (c, img, cx, s, fy, par = 1) {
 };
 
 // ---------- ИНТРО 1: трасса в грозу, автостоп ----------
-// фургон Стаса и Максима крупно (Flow: van_big.png 1364x617 без колёс, пропорции исходного van7; арки x 260 и 1114, земля на 680;
+// фургон Стаса крупно (Flow: van_big.png 1364x617 без колёс, пропорции исходного van7; арки x 260 и 1114, земля на 680;
 // van_wheels.png — 4 фазы по 126)
 V4.drawBigVan = function (c, q, t) {
   const im = q.empty ? V4.img.van_empty : V4.img.van_big, wh = V4.img.van_wheels; if (!im) return L7.drawVan(c, q, t);
@@ -78,8 +78,8 @@ V4.sceneRoad = function (level) {
     van.idle = true; yield 0.5;
     yield* say4('stas', 'Ты шо такой грязный, буська? Тебе куды надо?', vanHead);
     yield* say4('valera', 'Мне в заводоуправление!', v, 1.4);
-    yield* say4('maxim', 'Так мы тудой и едем, буська! Садись давай сюдой, вперёд — подкынем тудой!', vanHead);
-    // садится ВПЕРЁД, в кабину к Стасу и Максиму (перед фургона справа)
+    yield* say4('stas', 'Так я тудой и еду! Садись, буська, подвезу!', vanHead);
+    // садится ВПЕРЁД, в кабину к Стасу (перед фургона справа)
     // спускается с обочины на дорогу и идёт к передней двери (перед фургоном, ноги на уровне колёс)
     const x0 = v.x, y0 = v.y, cabX = van.x + 44, doorY = van.y + 3;
     v.z = 4; v.facing = 1; v.setAnim('walk');
@@ -119,14 +119,13 @@ V4.sceneVan = function (level) {
     },
   });
   const seat = (x, h) => ({ x, y: 300, headH: h, voice: 150 });
-  const v = seat(142, 196), m = seat(320, 204), s = seat(498, 200);
+  const v = seat(142, 196), s = seat(498, 200);
   return function* () {
     Scene.dialogTop = false;   // реплики внизу, на капоте: лица, зеркало и дворники видны
     yield* Scene.tween(0.6, k => { st.fade = 1 - k; });
     yield 0.8;
-    yield* say4('valera', 'У вас номера не Лемурии. Вы откуда, парни? Что забыли в Выборгске?', v, 3);
-    yield* say4('stas', 'Да мы импортом занимаемся тудой-сюдой. Картоплю возим. Сами-то мы в столице Лемурии живём.', s, 3);
-    yield* say4('maxim', 'Говорят, тут перспективное направление! А нам шо — рубль копейку греет!', m, 3);
+    yield* say4('valera', 'У вас номера не Лемурии. Ты откуда? Что забыл в Выборгске?', v, 3);
+    yield* say4('stas', 'Да я импортом занимаюсь тудой-сюдой. Картоплю вожу. Сам-то я в столице Лемурии живу.', s, 3);
     st.storm.strike(true);
     G.say(v, '(Понаехали с чужбины... Скоро туалетной бумаги не то что по 3 рубля не будет — вовсе не останется...)', 3.6, { think: true }); yield 3.8;
     yield* say4('stas', 'Почти приехали, буська! Там сегодня съезд — костюмы, лимузины...', s, 2.4);
@@ -148,8 +147,8 @@ V4.sceneArrive = function (level, run) {
   const pl = run.player, wd = run.world;
   const van = { x: -320, y: V4.GY + 46, mv: false, crew: true, door: false, idle: true };
   run.hidePlayer = true; run.camLock = true; wd.cam.x = 0;
-  const s = Act('stas7', 0, 1, 'stand', { visible: false }), m = Act('max7', 0, 1, 'stand', { visible: false }), v = Act('valera7', 0, 1, 'stand', { visible: false });
-  run.crowd.push(s, m, v);
+  const s = Act('stas7', 0, 1, 'stand', { visible: false }), v = Act('valera7', 0, 1, 'stand', { visible: false });
+  run.crowd.push(s, v);
   const guard = run.crowd.find(q => q.guard), guard2 = run.crowd.filter(q => q.guard)[1];
   const prevFront = run.D.drawFront;
   run.D.drawFront = (c, cx, r) => { V4.drawBigVan(c, { x: van.x - cx, y: van.y, mv: van.mv, idle: van.idle, empty: !van.crew }, r.t); if (prevFront) prevFront(c, cx, r); };
@@ -157,21 +156,20 @@ V4.sceneArrive = function (level, run) {
     run.fade = 1; yield* Scene.tween(0.8, k => { run.fade = 1 - k; });
     level.titleT = 2.6;
     van.mv = true; Sound.play('honk'); yield* Scene.tween(2.2, k => { van.x = U.lerp(-320, 560, U.easeOut(k)); }); van.mv = false; van.door = true; Sound.play('door');
-    for (const a of [s, m, v]) { a.visible = true; a.x = 560; a.facing = -1; }
-    m.x = 585; v.x = 612; Sound.play('door'); yield 0.3; van.crew = false;
-    // все трое вместе идут к шлагбауму
-    yield* walkTogether([[s, 330], [m, 358], [v, 395]], 52);
+    for (const a of [s, v]) { a.visible = true; a.x = 560; a.facing = -1; }
+    v.x = 612; Sound.play('door'); yield 0.3; van.crew = false;
+    // оба вместе идут к шлагбауму
+    yield* walkTogether([[s, 330], [v, 395]], 52);
     van.door = false; Sound.play('door');
     guard.setAnim('point');
-    yield* say4('cmd7', 'Так-так-так... Вы двое в списках, вас уже ждёт Господин Икс. А вам, Мистер Рэд, в доступе отказано!', guard, 3.2);
+    yield* say4('cmd7', 'Так-так-так... Вы в списках, вас уже ждёт Господин Икс. А вам, Мистер Рэд, в доступе отказано!', guard, 3.2);
     guard.setAnim('stand'); v.setAnim('dazed');
-    s.facing = 1; s.setAnim('shrug'); m.facing = 1; m.setAnim('wave');
+    s.facing = 1; s.setAnim('shrug');
     yield* say4('stas', 'Не грусти, буська! Выпей бульбяночку — уже продаётся у вас в магазине «Под горлышко».', s, 3);
-    yield* say4('maxim', 'Ну, пока-пока, буська! Фургон наш не трогай!', m, 1.6);
-    // уходят вдвоём за шлагбаум — по аллее к зданию (тают); фургон остаётся на стоянке
-    s.facing = -1; m.facing = -1;
-    yield* walkTogether([[s, 232], [m, 252]], 50);
-    yield* Scene.tween(0.9, k => { for (const a of [s, m]) { a.alpha = 1 - k; a.y = V4.GY - 10 * k; a.setAnim('walk'); } }); s.visible = m.visible = false;
+    // Стас уходит за шлагбаум — по аллее к зданию (тают); фургон остаётся на стоянке
+    s.facing = -1;
+    yield* walkTogether([[s, 232]], 50);
+    yield* Scene.tween(0.9, k => { for (const a of [s]) { a.alpha = 1 - k; a.y = V4.GY - 10 * k; a.setAnim('walk'); } }); s.visible = false;
     v.facing = -1; v.setAnim('sigh'); yield 0.6;
     v.facing = 1;
     yield* Scene.tween(2.6, k => { wd.cam.x = U.lerp(0, 380, k * k * (3 - 2 * k)); });
@@ -179,7 +177,7 @@ V4.sceneArrive = function (level, run) {
     v.setAnim('shoutFist');
     yield* say4('valera', 'Стропальщики шестого разряда не сдаются! По крайней мере, просто так! А то заладили: агент Рэд, агент Рэд...', v, 3);
     v.setAnim('stand'); G.say(v, 'Через толпу не пролезу. Обойду вдоль забора — где-то тут был люк...', 2.6); yield 2.4;
-    pl.x = v.x; pl.facing = 1; v.visible = false; run.crowd = run.crowd.filter(a => a !== s && a !== m && a !== v);
+    pl.x = v.x; pl.facing = 1; v.visible = false; run.crowd = run.crowd.filter(a => a !== s && a !== v);
     run.D.drawFront = prevFront; run.flags.van = 1; run.hidePlayer = false;
   };
 };
@@ -395,7 +393,6 @@ V4.Level = class {
   start(opts = {}) {
     V4.setupAnims();
     G.portraits.valera = G.portraits.valera6 || G.portraits.valera;
-    if (V4.pCmd) G.portraits.cmd7 = V4.pCmd;
     FX.list = []; G.bubbles = [];
     this.run = new V4.Run(this);
     const st = opts.stage || 'intro';

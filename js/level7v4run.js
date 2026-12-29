@@ -79,7 +79,7 @@ V4.Player = class extends L7.Player {
     if (this.barkAnim > 0) { this.barkAnim -= dt; return this.setAnim('bark4'); }
     super.choosePose(dt);
   }
-  drawOpts() { return this.anim === 'crouch' || this.anim === 'sneak' ? { scale: 0.84 } : {}; }   // на четвереньках — в тех же пропорциях, что и стоя
+  drawOpts() { return this.anim === 'crouch' || this.anim === 'sneak' ? { scale: Spr.valeraPose ? 1 : 0.84 } : {}; }   // на четвереньках — в тех же пропорциях, что и стоя
   draw(c, camX, camY) {
     if (this.seq && this.seq.phase === 'hid') return;   // внутри — не видно
     const rf = this.hasRifle();
@@ -117,8 +117,9 @@ V4.Player = class extends L7.Player {
   }
   drawRifle(c, camX, camY, sc = 1) {
     const x = this.x - camX, y = this.y - (camY || 0);
-    if (!this.hasRifle()) { Spr.drawAnim(c, this.animSet, 'crouch', this.animT, x, y, this.facing, { scale: 0.84 }); return true; }   // нагнулся за автоматом
+    if (!this.hasRifle()) { Spr.drawAnim(c, this.animSet, 'crouch', this.animT, x, y, this.facing, { scale: Spr.valeraPose ? 1 : 0.84 }); return true; }   // нагнулся за автоматом
     if (this.inv > 0 && (performance.now() / 62 | 0) % 2) return true;
+    if (G.Impatient.draw(c, this, x, y + 1, this.facing, sc)) return true;
     const [sh, fr] = this.riflePose();
     L9.spr(c, sh, fr, x, y + 1, sc, { flip: this.facing < 0 });
     for (const t of this.tr || []) { const cx = (t.x0 + t.x1) / 2 - camX; L9.spr(c, 'fxL9', 'tracer', cx, t.y - (camY || 0), Math.abs(t.x1 - t.x0) / 94, { sy: 0.4, a: 1 - t.t / 0.08 }); }
@@ -127,20 +128,34 @@ V4.Player = class extends L7.Player {
   }
 };
 
-// ---------- камера: pole=true — простой столб с камерой (props4 13) вместо отдельной камеры ----------
+// ---------- камера на парковке ----------
 V4.Cam = class extends L7.Cam {
   constructor(o) { super(o); this.pole = o.pole; }
   draw(c, cx, cy, run) {
     if (!this.pole) return super.draw(c, cx, cy, run);
     const x = this.x - cx, y = this.y - cy, off = this.off(run); if (x < -300 || x > W + 300) return;
-    // прежняя камера (props4 13: тонкий столб слева x 0..23, камера на кронштейне справа). Столб стоит неподвижно и доходит до земли
-    // (нижний пролёт столба повторяется), разворачивается только камера с кронштейном — зеркалится вокруг оси столба
-    const sh = Spr.sheets.props4, f = sh && sh.f[13], base = this.floorY + 4, left = Math.cos(this.a) < 0, top = y - 22;
-    if (f) {
-      const im = sh.img, px = x - 5.5;
-      c.drawImage(im, f[0], f[1], 23, 220, px, top, 11.5, 110);
-      for (let yy = top + 110; yy < base; yy += 50) { const h = Math.min(50, base - yy); c.drawImage(im, f[0], f[1] + 110, 23, h * 2, px, yy, 11.5, h); }
-      c.save(); c.translate(x, top); if (left) c.scale(-1, 1); c.drawImage(im, f[0] + 23, f[1], 101, 106, 6, 0, 50.5, 53); c.restore();
+    // Узел поворота закреплён на опоре. Луч и проверка обнаружения имеют общее начало (x, y).
+    const pole = V4.img.campole, head = V4.img.camhead;
+    if (pole && head) {
+      const base = this.floorY + 4 - cy;
+      c.save();
+      c.imageSmoothingEnabled = false;
+      c.drawImage(pole, x + 23 - 46, base - 294, 92, 294);
+      // Держим объектив в начале луча. Кронштейн соединяет опору с шарниром под камерой.
+      const tilt = -0.47 + (this.a - (this.a0 + this.a1) / 2) * 0.8;
+      c.translate(x, y);
+      c.scale(0.2, 0.2);
+      const jointX = 57 * Math.cos(tilt) - 30 * Math.sin(tilt);
+      const jointY = 57 * Math.sin(tilt) + 30 * Math.cos(tilt);
+      c.drawImage(head, 136, 72, 27, 48, 98, -10, 27, 48);
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(108, 14); c.lineTo(jointX, jointY);
+      c.strokeStyle = '#1b2937'; c.lineWidth = 14; c.stroke();
+      c.strokeStyle = '#8194a4'; c.lineWidth = 7; c.stroke();
+      c.rotate(tilt);
+      c.drawImage(head, 0, 0, 136, 88, -40, -64, 136, 88);
+      c.drawImage(head, 87, 88, 20, 19, 47, 24, 20, 19);
+      c.restore();
     }
     if (!off) {
       const g = c.createRadialGradient(x, y, 4, x, y, this.range), col = this.see > 0.05 ? '255,60,40' : '255,230,120';

@@ -1,4 +1,4 @@
-// Уровень 8: боссы. Арена «Петух и Паук» (Денис О. и Денис Ч., Стас на фургоне, Максим с картошкой) ->
+// Уровень 8: боссы. Арена «Петух и Паук» (Денис О. и Денис Ч., Стас на фургоне) ->
 // обрушение пола -> лаборатория, три батареи и Мегаробот -> финальная катсцена с Господином Икс и капсулой.
 (() => {
   const { Foe, rnd, clamp, zy, zs, fsize, FXN, PRN } = L8.K;
@@ -156,20 +156,13 @@
     }
     // припасы
     A.sup = (A.sup || 0) + dt; if (A.sup > (o.sup || 6)) { A.sup = 0; const r = Math.random(); lv.pickup(r < 0.45 ? 'kefir' : r < 0.8 ? 'mag' : 'vog', rnd(110, 530), 0.82); }
-    if (!o.max) return;
-    // Максим на балке кидает картошку
-    A.mT = (A.mT || 0) + dt; const M = A.max;
-    if (M.st === 'sit' && A.mT > M.cd) { M.st = 'wind'; A.mT = 0; } else if (M.st === 'wind' && A.mT > 0.5) { M.st = 'throw'; A.mT = 0; Sound.play('throw'); potato(lv, M.x - 24, M.y - 50, P(lv), 1.0); } else if (M.st === 'throw' && A.mT > 0.45) { M.st = 'sit'; A.mT = 0; M.cd = rnd(3.8, 6); }
-    // Стас на фургоне: полоса-предупреждение, затем наезд из глубины
-    A.vT = (A.vT || 0) + dt;
-    const calm = A.roo && (A.roo.inv || A.spi.inv);
-    if (!A.van && !calm && A.vT > A.vCd) { A.van = { lane: clamp(P(lv), 70, 570), t: -1.15 }; A.vT = 0; A.vCd = rnd(13, 18); Sound.play('honk'); lv.say('СТАС ЕДЕТ! В СТОРОНУ!', 1.6); }
-    if (A.van) { const v = A.van; v.t += dt; if (v.t > 0 && !v.rev) { v.rev = 1; Sound.play('honk'); } const z = v.t / 1.2; if (z >= 0.9 && !v.hit) { v.hit = 1; if (Math.abs(P(lv) - v.lane) < 58) { lv.hurt(22, v.lane); G.shake(8, 0.4); } } if (z > 1.5) A.van = null; }
+    if (!o.van) return;
+    L8.Stas.update(lv, dt, potato);
   };
   const vanDraw = (lv, c, front) => {
     const v = lv.A && lv.A.van; if (!v) return;
     if (v.t < 0) { if (!front && (v.t * 10 | 0) % 2) { L8.spr(c, 'fx8', FXN.warn, v.lane, 250, 1.1); L8.spr(c, 'props8', PRN.shadow, v.lane, 348, 1.6, { a: 0.5 }); } return; }
-    const z = v.t / 1.2; if ((z > 0.95) !== front) return;
+    const z = v.t / (v.duration || 1.2); if ((z > 0.95) !== front) return;
     L8.spr(c, 'van8', (v.t * 12 | 0) % 2, v.lane, zy(Math.min(z, 1)) + Math.max(0, z - 1) * 260, 0.07 + 0.78 * z * z);
   };
   const clingDraw = (lv, c) => {
@@ -189,7 +182,7 @@
   L8.STAGES.boss = {
     bg: 'bossbg', title: null, arena: true,
     build(lv) {
-      lv.A = { max: { x: 255, y: 140, st: 'sit', cd: 5 }, vCd: 12, on: false }; lv.wind = 0; lv.cling = 0; lv.pl.res = Math.max(lv.pl.res, 240);
+      lv.A = { stas: L8.Stas.create(), on: false }; lv.wind = 0; lv.cling = 0; lv.pl.res = Math.max(lv.pl.res, 240);
       return [[0.3, () => {
         Scene.run(function* () {
           yield 0.4;
@@ -197,19 +190,18 @@
           yield* Scene.say('denisch', 'Коллега, запускаем прототипы?');
           yield* Scene.say('deniso', 'Запускаем. Петух - мой!');
           yield* Scene.say('denisch', 'А мне, как всегда, паук...');
-          yield* Scene.say('stas', 'Мы с Максом тоже подъедем!');
-          yield* Scene.say('maxim', 'Картошки на всех хватит!');
+          yield* Scene.say('stas', 'Я тоже подъеду!');
           yield* Scene.say('valera', 'Цирк уехал, клоуны остались. Ну, подходи по одному.');
         }, () => { const r = new Rooster(lv), s = new Spider(lv); lv.foes.push(s, r); lv.bars = [r, s]; lv.A.on = true; lv.A.roo = r; lv.A.spi = s; lv.say('ДВА БОССА. УВОРАЧИВАЙСЯ!', 2.5); try { Music.play('boss'); } catch (e) {} });
       }], [1e9, () => {}]];
     },
     update(lv, dt) {
       const A = lv.A; if (!A.on) return;
-      arenaUpdate(lv, dt, { max: true }); if (A.roo.inv || A.spi.inv) chaos(lv, dt, 1);
+      arenaUpdate(lv, dt, { van: true }); if (A.roo.inv || A.spi.inv) chaos(lv, dt, 1);
       if (A.roo.inv && A.spi.inv && !A.fall) {       // оба на половине: пол рушится
         A.fall = 1; lv.haz = []; lv.wind = 0; A.van = null; lv.cling = 0;
         const R = A.roo, S = A.spi, sp = o => [o.x - lv.cam, o.py, o.k];
-        lv.cutVal = { t: 0, life: 99, fall: 0, roo: sp(R), spi: sp(S), val: lv.pl.x, max: A.max ? [A.max.x, A.max.y] : null };
+        lv.cutVal = { t: 0, life: 99, fall: 0, roo: sp(R), spi: sp(S), val: lv.pl.x };
         lv.foes = lv.foes.filter(f => f !== R && f !== S); lv.fx = [];
         Scene.run(function* () {
           const q = lv.cutVal; Scene.dialogTop = false;
@@ -223,9 +215,7 @@
         }, () => { lv.cutImg = null; lv.cutVal = null; lv.cutFade = 0; lv.bars = null; lv.carry = { hp: Math.max(lv.pl.hp, 70), ammo: 30, res: Math.max(lv.pl.res, 240), vog: Math.max(lv.pl.vog, 3), vest: lv.pl.vest }; lv.stage = 'mega'; lv.reset(); });
       }
     },
-    drawBack(lv, c) { const A = lv.A, M = A && A.max; if (!M || !A.on || A.fall) return;
-      const fr = M.st === 'wind' ? (A.mT < 0.22 ? 2 : 3) : M.st === 'throw' ? 4 : A.mT < 0.7 ? 5 : (A.mT % 5 > 4.2 ? 6 : (lv.t * 1.4 | 0) % 3 === 2 ? 1 : 0);
-      L8.spr(c, 'max8', 8, M.x + 21, M.y - 20, 0.7); L8.spr(c, 'max8', fr, M.x, M.y, 0.7); },
+    drawBack(lv, c) { L8.Stas.draw(lv, c); },
     drawMid(lv, c) { vanDraw(lv, c, false); },
     drawFront(lv, c) {
       vanDraw(lv, c, true); clingDraw(lv, c);
@@ -234,7 +224,6 @@
         const t = q.fall ? q.t : 0, wob = q.fall ? 0 : Math.sin(lv.t * 30) * 2, dy = d => q.fall ? Math.max(0, t - d) ** 2 * 420 : 0;
         const go = (sh, fr, x, y, k, d, r) => { if (y + dy(d) < 520) L8.spr(c, sh, fr, x + wob, y + dy(d), k, { rot: q.fall ? Math.max(0, t - d) * r : 0 }); };
         go('roo8', 7, q.roo[0], q.roo[1], q.roo[2], 0.15, 1.4); go('spi8', 7, q.spi[0], q.spi[1], q.spi[2], 0.3, -1.8);
-        if (q.max) go('max8', 7, q.max[0], q.max[1] + 70 * Math.min(1, t * 2), 0.7, 0.45, 2.2);
         if (q.fall) { const u = Math.max(0, t - 0.6); if (u < 1.4) L8.spr(c, 'van8', 2, -120 + u * 380, 150 + u * u * 260, 0.42, { rot: u * 1.3 }); }
         const vy = 364 + dy(0.05) * 0.8; if (vy < 560) L8.spr(c, 'val8', q.fall ? 8 : 0, q.val + wob, vy, 1, { rot: q.fall ? Math.sin(t * 6) * 0.5 : 0 });
         if (q.fall && t < 1.8) for (let i = 0; i < 3; i++) L8.spr(c, 'fxE8', E('scrap'), rnd(60, 580), rnd(160, 360), rnd(0.5, 1.1), { rot: rnd(0, 6) }); });
@@ -254,15 +243,27 @@
   class Mega extends Boss {
     constructor(lv) { super(lv, 320, 0); this.sh = 'mega8'; this.hp = this.max = 1100; this.name = 'МЕГАРОБОТ'; this.py = 326; this.k = 0.78; this.slots = []; this.cd = 2.5; this.pose = 0; this.poseT = 0; this.inv = true; this.rings = []; this.sweep = null; this.z = 0.05; this.side = 1; this.sideT = 0; this.set('idle'); }
     get y() { return 240; } get s() { return this.k; }
-    frame() { if (this.st === 'die') return this.stT > 1.8 ? 5 : 4; const low = this.hp < this.max * 0.33; if (this.poseT > 0) return low && this.pose !== 3 ? 4 : this.pose; return low ? 4 : 0; }
+    frame() {
+      if (this.st === 'die') return this.stT > 1.8 ? 5 : 4;
+      // Атаки могут перекрываться. Короткая нейтральная поза не отменяет лазер/удар.
+      const poses = this.poseTracks || [];
+      const active = poses.reduce((best, p) => p.left > 0 && (!best || p.priority >= best.priority) ? p : best, null);
+      if (active) return active.frame;
+      return this.hp < this.max * 0.33 ? 4 : 0;
+    }
     box() { if (this.st === 'die') return [0, 0, 0, 0]; const [w, h] = fsize('mega8', 0, this.k); return [this.x - w * 0.3, this.py - h * 0.95, w * 0.6, h * 0.85]; }
     phase() { const r = this.hp / this.max; return r > 0.66 ? 1 : r > 0.33 ? 2 : 3; }
-    setPose(p, t) { this.pose = p; this.poseT = t; }
+    setPose(p, t) {
+      this.pose = p; this.poseT = t;
+      if (p === 0) return;
+      if (!this.poseTracks) this.poseTracks = [];
+      this.poseTracks.push({ frame: p, left: t, priority: p === 3 ? 3 : p === 2 ? 2 : 1 });
+    }
     start(kind) {
       const lv = this.lv, me = this, p0 = P(lv); let t = 0, n = 0;
       const A = {
         storm() { me.setPose(2, 1.9); return dt => { t += dt; while (n < 10 && t > n * 0.17) { feather(lv, me.x + (n % 2 ? 90 : -90) * me.k, me.py - 300 * me.k, clamp(60 + ((n * 173 + (p0 | 0)) % 520), 30, 610), 1.05); n++; } return t > 2; }; },
-        scream() { me.setPose(2, 1.8); Sound.play('crow'); return dt => { t += dt; while (n < 3 && t > n * 0.5) { me.rings.push({ t: 0 }); n++; } return t > 2.2; }; },
+        scream() { me.setPose(1, 1.8); Sound.play('crow'); return dt => { t += dt; while (n < 3 && t > n * 0.5) { me.rings.push({ t: 0 }); n++; } return t > 2.2; }; },
         laser() { const dir = Math.random() < 0.5 ? 1 : -1; me.setPose(2, 3.3); Sound.play('warn'); return dt => { t += dt; const k = clamp((t - 0.8) / 2.3, 0, 1); me.sweep = { x: 320 - dir * 270 + dir * 540 * k, on: t > 0.8 }; if (t > 0.8 && !n) { n = 1; Sound.play('zap'); } if (t > 3.1) { me.sweep = null; return true; } return false; }; },
         punch() { me.setPose(3, 1.5); const tx = p0; stomp(lv, tx, 0.85); lv.haz[lv.haz.length - 1].dmg = 0; return dt => { t += dt; if (t > 0.5 && !n) { n = 1; Sound.play('honk'); haz(lv, { sh: 'van8', fr: 0, x0: me.x + 70, y0: me.py - 200 * me.k, tx, ty: 350, life: 0.42, dmg: 20, r: 52, boom: 0.9, s0: 0.14, s1: 0.75 }); } return t > 1.5; }; },
         stomp() { me.setPose(0, 0.1); stomp(lv, p0, 1.0); stomp(lv, clamp(p0 + rnd(90, 170) * (Math.random() < 0.5 ? -1 : 1), 50, 590), 1.15); stomp(lv, rnd(60, 580), 1.3); G.shake(4, 0.3); Sound.play('stomp'); return dt => (t += dt) > 1.5; },
@@ -274,6 +275,7 @@
     }
     update(dt) {
       this.t += dt; this.stT += dt; this.flashT -= dt; this.poseT -= dt; const lv = this.lv;
+      if (this.poseTracks) this.poseTracks = this.poseTracks.filter(p => (p.left -= dt) > 0);
       if (this.st === 'die') {
         if (Math.random() < 0.3) lv.boom(this.x + rnd(-110, 110), this.py - rnd(20, 250), rnd(0.5, 1.2));
         if (Math.random() < 0.35) lv.fx.push({ sh: 'fxE8', fr: [E('scrap')], x: this.x + rnd(-60, 60), y: this.py - rnd(80, 240), s: rnd(0.6, 1.3), t: 0, life: 1.1, vx: rnd(-260, 260), vy: rnd(-320, -120), g: 620, rot: 1, fade: 1 });
@@ -295,7 +297,7 @@
     body(c, sx, by) {        // ноги-лапы шагают: левая и правая группы поочерёдно поднимаются, корпус покачивается
       const fr = this.frame(); if (fr === 5) { L8.spr(c, 'mega8', fr, sx, by, this.k); return; }
       const f = D().mega8.f[fr], im = L8.img.mega8, k = this.k * 0.5, X0 = Math.round(sx - f[4] * k), Y0 = Math.round(by - f[5] * k), cut = Math.round(f[3] * 0.7), top = Math.round(f[3] * 0.75);
-      const ph = this.walkT * 7, amp = this.moving ? 1 : 0.3; c.imageSmoothingEnabled = true;
+      const ph = (this.walkT || 0) * 7, amp = this.moving ? 1 : 0.3; c.imageSmoothingEnabled = true;
       for (const side of [0, 1]) {
         const a = Math.sin(ph + side * Math.PI), w = f[2] / 2, s0 = side * w;
         c.save(); c.translate(X0 + w * k, Y0 + cut * k); c.rotate((side ? 1 : -1) * Math.max(0, a) * 0.05 * amp); c.translate(0, -Math.max(0, a) * 6 * amp);
@@ -307,7 +309,8 @@
     draw(c, cam) {
       const sx = this.x - cam + (this.flashT > 0 || this.st === 'die' ? rnd(-2.5, 2.5) : 0), by = this.py + Math.sin(this.t * 2) * 2;
       L8.spr(c, 'props8', PRN.shadow, sx, 330, 3.4, { a: 0.5 });
-      this.body(c, sx, by);
+      if (G.wide && G.wide.keep) G.wide.keep(c, sx, () => this.body(c, sx, by));
+      else this.body(c, sx, by);
       const [, h] = fsize('mega8', 0, this.k); this.shieldDraw(c, sx, by - h * 0.5, 5.2);
       for (const r of this.rings) L8.spr(c, 'fxE8', E('ring'), sx, by - h * 0.85 + r.t * 190, 0.4 + r.t * 7.5, { a: clamp(1.1 - r.t, 0, 0.5) });
       if (this.sweep) {
@@ -331,7 +334,6 @@
           yield* Scene.say('deniso', 'Секретная лаборатория, мистер Валера. Экскурсии не предусмотрены.');
           yield* Scene.say('stas', 'Фургон в хлам! Парни, план "Б"?');
           yield* Scene.say('denisch', 'План "Б". Общая сборка!');
-          yield* Scene.say('maxim', 'Чур я в середине!');
           lv.lab = null; lv.cutVal = { t: 0, life: 2.2, asm: 1 }; G.shake(6, 2.2); Sound.play('crane'); yield 1.2; Sound.play('zap'); yield 1.0;
           lv.cutVal = null; G.shake(12, 0.8); Sound.play('boom'); G.flash(0.5, '#fff'); yield 0.4;
         }, () => {
@@ -355,17 +357,17 @@
       sm(100, 215, 0); sm(525, 225, 0.5); sm(300, 190, 0.25);
       if ((lv.t * 2 | 0) % 3 === 0) L8.spr(c, 'fxE8', E('bolt'), 520 + rnd(-50, 50), 270 + rnd(-30, 30), rnd(0.5, 1));
       const sw = Math.sin(lv.t * 2.2) * 0.04;
-      L8.spr(c, 'dazed8', L.up ? 1 : 0, 215, 356, 1.25, { rot: L.up ? sw : 0 }); L8.spr(c, 'dazed8', L.up ? 3 : 2, 450, 358, 1.25, { rot: L.up ? -sw : 0 });
+      L8.spr(c, 'dazed8', L.up ? 1 : 0, 215, 356, 1.25, { rot: L.up ? sw : 0 });
     },
     drawFront(lv, c) {
       clingDraw(lv, c);
-      const A = lv.A; if (A && A.on && !A.m.dead && !lv.cutImg) { if (A.open > 0) G.text('ЩИТ СНЯТ: ' + Math.ceil(A.open), 320, 26, { align: 'center', size: 8, color: A.open < 8 && (lv.t * 6 | 0) % 2 ? '#f66' : '#7fe' , outline: true }); else G.text('ЩИТ: БАТАРЕИ ' + A.b.filter(b => !b.down).length + '/3', 320, 26, { align: 'center', size: 8, color: '#ffd84a', outline: true }); }
+      const A = lv.A; if (A && A.on && !A.m.dead && !lv.cutImg) { if (A.open > 0) G.text('ЩИТ СНЯТ: ' + Math.ceil(A.open), 320, H - 36, { align: 'center', size: 8, color: A.open < 8 && (lv.t * 6 | 0) % 2 ? '#f66' : '#7fe' , outline: true }); else G.text('ЩИТ: БАТАРЕИ ' + A.b.filter(b => !b.down).length + '/3', 320, H - 36, { align: 'center', size: 8, color: '#ffd84a', outline: true }); }
       full(lv, c);
       const a = lv.cutVal; if (a && a.asm) { const k = clamp(a.t / a.life, 0, 1), e = k * k * (3 - 2 * k), m = (x0, y0) => [x0 + (320 - x0) * e, y0 + (290 - y0) * e - Math.sin(k * Math.PI) * 90];
         let v = m(330, 296); L8.spr(c, 'wreck8', 2, v[0], v[1], 0.95 * (1 - e * 0.5), { rot: Math.sin(k * 9) * 0.15 * k });
         v = m(125, 330); L8.spr(c, 'wreck8', 0, v[0], v[1], 1.05 * (1 - e * 0.5), { rot: e * 0.7 });
         v = m(520, 326); L8.spr(c, 'wreck8', 1, v[0], v[1], 1.0 * (1 - e * 0.5), { rot: -e * 1.2 });
-        if (k < 0.8) { v = m(215, 356); L8.spr(c, 'dazed8', 1, v[0], v[1], 1.25 * (1 - e * 0.6)); v = m(450, 358); L8.spr(c, 'dazed8', 3, v[0], v[1], 1.25 * (1 - e * 0.6)); }
+        if (k < 0.8) { v = m(215, 356); L8.spr(c, 'dazed8', 1, v[0], v[1], 1.25 * (1 - e * 0.6)); }
         for (let i = 0; i < 4; i++) if (Math.random() < k) L8.spr(c, 'fxE8', E('bolt'), 320 + rnd(-90, 90), 210 + rnd(-80, 60), rnd(0.6, 1.4));
         if (k > 0.7) L8.spr(c, 'fxE8', E('ring'), 320, 220, (k - 0.7) * 14, { a: 0.6 }); }
       const q = lv.cutVal && !lv.cutVal.asm ? lv.cutVal : null; if (q) { const k = clamp(q.t / q.life, 0, 1); L8.spr(c, 'valS8', (q.t * 8 | 0) % 4, 250 + 150 * k, 372 - 118 * k, 1 - 0.55 * k, { flip: true }); }

@@ -58,7 +58,7 @@ G.Touch = Touch;
   #touch .tb { position: absolute; box-sizing: border-box; border-radius: 50%; background: rgba(20,22,26,.42); border: 3px solid rgba(0,0,0,.85); box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); display: flex; align-items: center; justify-content: center; pointer-events: none; }
   #touch .tb svg { width: 58%; height: 58%; overflow: visible; } #touch .f { fill: #fff; } #touch .s { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } #touch .k { fill: none; stroke: #14161a; stroke-width: 1.5; stroke-linecap: round; }
   #touch .tb.on { background: rgba(240,106,20,.8); transform: scale(.94); opacity: 1 !important; } #touch .tb.off svg, #touch .tb.off canvas { opacity: .35; }
-  #touch .tb canvas { width: 74%; height: 74%; } #touch .tb b { position: absolute; right: -4px; bottom: -4px; min-width: 14px; padding: 3px 3px 2px; border-radius: 8px; background: #14161a; color: #ffd84a; font: 8px "Press Start 2P", monospace; text-align: center; }
+  #touch .tb canvas { width: 74%; height: 74%; border-radius: 50%; overflow: hidden; } #touch .tb b { position: absolute; right: -4px; bottom: -4px; min-width: 14px; padding: 3px 3px 2px; border-radius: 8px; background: #14161a; color: #ffd84a; font: 8px "Press Start 2P", monospace; text-align: center; }
   #touch .tb i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 6px; padding: 5px 7px 4px; border-radius: 5px; background: rgba(12,14,18,.85); color: #ffd84a; font: 9px/1.3 "Press Start 2P", monospace; white-space: nowrap; }
   #touch .tb.lf i { left: auto; right: -6px; transform: none; } #touch .tb.lm i { left: -6px; transform: none; }
   #touch .tb.act { border-color: #14161a; box-shadow: inset 0 0 0 3px #ffd84a; animation: tbp 1s infinite; } @keyframes tbp { 50% { box-shadow: inset 0 0 0 3px #ffd84a, 0 0 0 5px rgba(255,216,74,.35); } }
@@ -129,6 +129,7 @@ G.Touch = Touch;
 
   function layout() {
     const st = App.state, lv = lvOf(), L = { kind: 'tap', pad: null, b: [] };
+    if (st === 'shop') return L;
     if (st === 'levels' || st === 'difficulty') { L.kind = 'menu'; L.b = [B('back', 'pause', 'back', 'НАЗАД'), B('ok', 'start', 'ok', 'ВЫБРАТЬ')]; return L; }
     if (st === 'bestiary' || st === 'credits') { L.kind = st; L.b = [B('back', 'pause', 'back', 'НАЗАД')]; return L; }
     if (st === 'controls') { L.kind = 'panel'; return L; }
@@ -385,7 +386,8 @@ G.Touch = Touch;
   }
   function tap(p) {
     const x = lx(p.x), y = ly(p.y), dx = p.x - p.x0, dy = p.y - p.y0, sw = Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy), st = App.state, start = () => pulse(['start'], 50);
-    if (st === 'title') { const g = App.menuGeo, i = g ? Math.floor((y - g.y) / g.dy) : -1; if (p.mv < 24 && i >= 0 && i < g.n && Math.abs(x - WIDE / 2) < 160) { App.menu = i; start(); } return; }
+    if (st === 'title') { if (p.mv < 24 && G.titlePick(x,y)) start(); return; }
+    if (st === 'shop') { if (p.mv < 24) Shop.tap(x,y); return; }
     if (st === 'levels' || st === 'difficulty') {
       if (sw) { pulse([dx < 0 ? 'right' : 'left'], 30); return; }
       if (p.mv > 24) return;

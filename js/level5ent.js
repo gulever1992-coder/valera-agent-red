@@ -103,7 +103,8 @@ L5.Car = class {
 
     c.save(); c.translate(this.x - Math.sin(this.ang) * roll, this.y + Math.cos(this.ang) * roll - zA - bob); c.rotate(this.ang);
     const sc = 1 + zA / 90 + this.pitch * 0.01; c.scale(sc * sx, sc * sy);
-    Spr.drawC(c, sh, fr, 0, 0, 0, 1);
+    if (sh === 'l5cars' && fr === 0 && Spr.valeraPose) Spr.drawC(c, 'valeraFlow', 'R5', 0, 0);
+    else Spr.drawC(c, sh, fr, 0, 0, 0, 1);
     c.restore();
     // дым из повреждённых, огонь, выхлоп
     if (this.hp < this.maxhp * 0.45 && Math.random() < 0.5) FX.spawn({ x: this.x + Math.cos(this.ang) * this.L * 0.3, y: this.y + Math.sin(this.ang) * this.L * 0.3, vx: U.rand(-10, 10), vy: U.rand(-30, -10), life: 0.8, size: 5, grav: -20, color: this.hp < this.maxhp * 0.22 ? '#222' : '#777', type: 'puff' });

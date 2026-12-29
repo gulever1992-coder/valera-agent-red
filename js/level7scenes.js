@@ -1,7 +1,6 @@
 'use strict';
 // ============ УРОВЕНЬ 7: катсцены на движке (трасса, фургон, площадь, автобус, главный зал) и класс уровня ============
 WHO.stas = { name: 'СТАС', color: '#8cc8ff', voice: 250 };
-WHO.maxim = { name: 'МАКСИМ', color: '#e0c070', voice: 200 };
 WHO.biker7 = { name: 'БАЙКЕР', color: '#e08050', voice: 110 };
 WHO.leather = { name: 'КОЖАНЫЙ', color: '#f070c0', voice: 300 };
 WHO.cmd7 = { name: 'СПЕЦНАЗ НА ВХОДЕ', color: '#8ac070', voice: 160 };
@@ -92,7 +91,7 @@ L7.sceneRoad = function (level) {
     van.idle = true; v.facing = 1; van.door = true; Sound.play('door'); yield 0.5;
     yield* Scene.say('stas', 'Ты шо такой грязный, буська? Тебе куды надо?', vanHead);
     yield* Scene.say('valera', 'В заводоуправление!', v);
-    yield* Scene.say('maxim', 'Так мы тудой и едем! Садись давай, подкынем сюдой!', vanHead);
+    yield* Scene.say('stas', 'Так я туда и еду! Садись, подвезу!', vanHead);
     yield* Scene.moveTo(v, 320, 60, 'walk');
     yield* Scene.tween(0.4, k => { v.alpha = 1 - k; }); v.visible = false;
     van.door = false; Sound.play('door'); yield 0.5;
@@ -109,18 +108,15 @@ L7.sceneVan = function (level) {
   // кабина слева (руль у левого края): все лицом влево
   const s = L7.actor(st, 'stas7', 232, -1, { y: 326, scale: 1.6 }); s.setAnim('sit');
   const v = L7.actor(st, 'valera7', 296, -1, { y: 328, scale: 1.5 }); v.setAnim('sitCross');
-  const m = L7.actor(st, 'max7', 360, -1, { y: 326, scale: 1.6 }); m.setAnim('sit');
-  for (const a of [s, v, m]) a.headH = 150;
-  st.tick = (dt, st) => { for (const a of [s, v, m]) a.y = (a.y0 || (a.y0 = a.y)) + (Math.sin(st.t * 23 + a.x) > 0.6 ? -1 : 0); };
+  for (const a of [s, v]) a.headH = 150;
+  st.tick = (dt, st) => { for (const a of [s, v]) a.y = (a.y0 || (a.y0 = a.y)) + (Math.sin(st.t * 23 + a.x) > 0.6 ? -1 : 0); };
   return function* () {
     Music.play('cutscene');
     yield* Scene.tween(0.6, k => { st.fade = 1 - k; });
     yield 0.4;
     v.setAnim('sit');
     yield* Scene.say('valera', 'У вас номера не наши. Вы откуда? Что забыли в Выборгске?', v);
-    m.setAnim('sitTalk');
-    yield* Scene.say('maxim', 'Да мы импортом занимаемся. Сами-то мы в столице Лемурии живём, но говорят, тут перспективное направление!', m);
-    m.setAnim('sit'); s.setAnim('sitTalk');
+    s.setAnim('sitTalk');
     yield* Scene.say('stas', 'Вон, глянь на ароматизатор — флажок Ясногории. А на заднем стекле наклейка: «Лучший пряник — картопляник!»', s);
     s.setAnim('sit'); v.setAnim('sitCross');
     G.say(v, '(Понаехали тут... Скоро и туалетную бумагу из-за бугра возить начнут. По три рубля сверху.)', 3.2, { think: true });
@@ -144,7 +140,7 @@ L7.scenePlaza = function (level) {
   const g1 = L7.actor(st, 'guard7', 300, 1, { z: 1 }), g2 = L7.actor(st, 'guard7', 350, -1, { z: 1 });
   const van = { x: -260, y: L7.GY + 6, mv: false, crew: true, door: false };
   st.actors.push({ z: 3, update() {}, draw(c) { L7.drawVan(c, van, st.t); } });
-  const s = L7.actor(st, 'stas7', 0, 1, { z: 4, visible: false }), m = L7.actor(st, 'max7', 0, 1, { z: 4, visible: false }), v = L7.actor(st, 'valera7', 0, 1, { z: 4, visible: false });
+  const s = L7.actor(st, 'stas7', 0, 1, { z: 4, visible: false }), v = L7.actor(st, 'valera7', 0, 1, { z: 4, visible: false });
   st.tick = (dt, st) => { if (Math.random() < dt * 1.3) { st.flashes.push({ x: ph.x + 18, y: ph.y - 66, t: 0 }); Sound.play('blip', 900); } };
   return function* () {
     Music.play('cutscene');
@@ -152,20 +148,19 @@ L7.scenePlaza = function (level) {
     yield* Scene.tween(1, k => { st.fade = 1 - k; st.titleK = k; });
     van.mv = true; yield* Scene.tween(2, k => { van.x = U.lerp(-260, 110, U.easeOut(k)); }); van.mv = false; van.door = true; Sound.play('door');
     st.title = null;
-    for (const a of [s, m, v]) { a.x = 120; a.visible = true; a.setAnim('stand'); }
-    m.x = 140; v.x = 100;
+    for (const a of [s, v]) { a.x = 120; a.visible = true; a.setAnim('stand'); }
+    v.x = 100;
     yield 0.4;
     yield* Scene.moveTo(s, 270, 60, 'walk'); s.setAnim('stand');
-    m.x = 140; yield* Scene.moveTo(m, 240, 60, 'walk'); m.setAnim('stand');
     yield* Scene.say('stas', 'Внутри увидымся, буська!', s);
-    yield* Scene.moveTo(s, 330, 50, 'walk'); s.visible = false; yield* Scene.moveTo(m, 330, 50, 'walk'); m.visible = false;
+    yield* Scene.moveTo(s, 330, 50, 'walk'); s.visible = false;
     yield* Scene.moveTo(v, 285, 55, 'walk');
     g1.setAnim('point');
     yield* Scene.say('cmd7', 'Так-так-так... Фоторобот совпадает. Вам, Мистер Рэд, в доступе отказано!', g1);
     v.setAnim('dazed');
-    s.visible = true; s.x = 360; s.facing = -1; s.setAnim('shrug'); m.visible = true; m.x = 385; m.facing = -1; m.setAnim('wave');
-    yield* Scene.say('maxim', 'Не грусти, буська, выпей бульбяночку!', m);
-    s.visible = false; m.visible = false; g1.setAnim('stand');
+    s.visible = true; s.x = 360; s.facing = -1; s.setAnim('shrug');
+    yield* Scene.say('stas', 'Не грусти, буська!', s);
+    s.visible = false; g1.setAnim('stand');
     v.facing = -1; v.setAnim('sigh'); yield 0.6;
     v.facing = 1; yield* Scene.moveTo(v, 450, 70, 'walk');
     v.setAnim('shoutFist');

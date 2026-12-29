@@ -9,6 +9,7 @@ Spr.load = async function () {
   await Promise.all(list.map(async ([name, s]) => {
     const img = await G.loadImage(s.img);
     Spr.sheets[name] = { img, f: s.f };
+    if (name === "valeraFlow" && img) Spr.installValera();
   }));
 };
 
@@ -34,9 +35,11 @@ Spr.draw = function (c, sheet, i, x, y, facing = 1, o = {}) {
   if (!s || !s.img) return;
   const f = s.f[i];
   if (!f) return;
-  const k = (o.scale || 1) / 2;
+  // Один коэффициент для обеих осей и опорной точки, включая кадр вспышки.
+  const k = (o.scale || 1) * (s.frameScale?.[i] || 1) / 2;
   c.save();
   c.translate(x, y);
+  if (sheet === 'valeraFlow') c.imageSmoothingEnabled = false;
   if (o.rot) c.rotate(o.rot);
   if (facing < 0) c.scale(-1, 1);
   if (o.alpha != null) c.globalAlpha *= o.alpha;
@@ -138,6 +141,8 @@ Spr.loadBGs = async function () {
   const names = { rope: 'assets/spr/rope_tile.png', aerial: 'assets/bg_aerial.jpg', hall: 'assets/bg_hall.jpg', hallFg: 'assets/bg_hall_fg.png', arena: 'assets/bg_arena.jpg', climbBottom: 'assets/bg_climb_bottom.jpg', climbTop: 'assets/bg_climb_top.jpg', shop: 'assets/bg_shop.jpg', l1floor: 'assets/l1_floor.jpg', l1cab: 'assets/l1_cab.png', sky: 'assets/bg_sky.jpg', fgCars: 'assets/fg_cars.png' };
   await Promise.all(Object.entries(names).map(async ([k, src]) => { G.bg[k] = await G.loadImage(src); }));
   const ps = { valera: 'assets/spr/p_valera.png', natasha: 'assets/spr/p_natasha.png', commando: 'assets/spr/p_cmd.png', commando2: 'assets/spr/p_cmd2.png', kesha: 'assets/spr/p_kesha.png', valera3: 'assets/spr/p_valera3.png', seller: 'assets/spr/p_seller.png' };
-  G.portraits = {};
+  G.portraits = G.portraits || {};
   await Promise.all(Object.entries(ps).map(async ([k, src]) => { G.portraits[k] = await G.loadImage(src); }));
+  G.portraits.cmd7 = G.portraits.commando;
+  G.portraits.cmdr7 = G.portraits.commando2;
 };

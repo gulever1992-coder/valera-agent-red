@@ -801,6 +801,7 @@ L6.Arena = class {
     for (const d of this.drops) { const k = Math.max(0, Math.min(1, (d.y + 20) / (L6.GROUND + 20))); c.fillStyle = 'rgba(20,10,30,' + (0.15 + k * 0.35) + ')'; c.beginPath(); c.ellipse(d.x - cx, L6.GROUND - 1, 2 + k * 5, 1 + k * 1.5, 0, 0, Math.PI * 2); c.fill(); Spr.drawC(c, 'proj6', 3, d.x - cx, d.y, 0, 0.5); }
     for (const s of this.splashes) { c.globalAlpha = 1 - s.t / 0.4; Spr.drawC(c, 'proj6', 4, s.x - cx, L6.GROUND - 5, 0, 0.4 + s.t); c.globalAlpha = 1; }
     c.save(); c.translate(-cx, 0); FX.draw(c); c.restore();
+    L6.drawMushroomFX(c, this.player);
     G.drawBubbles(c, cx, 0);
     if (this.player && this.fighting) Game.drawHUD(c, this.player, wd);
     if (this.player && this.fighting) L6.drawWeaponHUD(c, this.player);

@@ -38,9 +38,9 @@ V4.MAPS.A = function (run) {
     Act('tv4', m + 228, -1, 'film'), Act('rep4', m + 262, -1, 'talk'), Act('richm4', m + 300, -1, 'talk'), Act('photo4', m + 336, -1, 'stand', { cam: 1 }),
   ].map(q => Object.assign(q, { tick: V4.crowdTick }));
   D.guards = [{ x: 1580, x1: 1180, x2: 1660, facing: -1, range: 150, sp: 30 }];
-  D.cars = null; D.carsA = [{ fr: 0, x: m + 250, y: H - 2 }];   // у КПП стоит только фургон Стаса и Макса; колёса видны целиком
+  D.cars = null; D.carsA = [{ fr: 0, x: m + 250, y: H - 2 }];   // у КПП стоит только фургон Стаса; колёса видны целиком
   D.drawFront = (c, cx, run) => { V4.drawFlashes(c, cx, run); if (run.flags.van) V4.drawBigVan(c, { x: D.van.x - cx, y: D.van.y, empty: true }, run.t); for (const q of D.carsA) V4.drawCar(c, q.fr, q.x - cx, q.y); };
-  D.van = { x: 560, y: V4.GY + 46, mv: false, crew: false, door: false, idle: false };   // фургон Стаса и Макса стоит у КПП
+  D.van = { x: 560, y: V4.GY + 46, mv: false, crew: false, door: false, idle: false };   // фургон Стаса стоит у КПП
   D.ints = [{ x: m, r: 26, label: 'спуститься в люк', act: r => { const pl = r.player; pl.controls = false; pl.crouch = false; r.near = null;
     pl.auto = { i: 0, sp: 46, anim: 'climb', clipY: V4.GY + 2, keepClip: true, path: [{ x: m, y: V4.GY, anim: 'walk' }, { x: m, y: V4.GY + 100 }], done: () => r.level.toSewer(r) }; } }];
   D.hints = [{ x1: 0, x2: 820, text: 'Иди ВПРАВО — обойти толпу вдоль забора' }, { x1: 1050, x2: 1400, text: 'Спецназ! {down} — на четвереньки в куст и жди. Прошёл мимо — {punch} сзади!', cond: r => r.guards.some(g => g.alive) }];

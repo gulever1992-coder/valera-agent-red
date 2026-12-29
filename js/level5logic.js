@@ -654,11 +654,11 @@ L5.Level = class {
     const pl = this.pl; this.trains = []; this.heli = null; this.heliDone = {}; this.heliCrashDone = false; for (const r of (L5.world.rails || [])) { r.done = false; r.bar = 0; }
     this.mode = 'count'; this.raceStarted = true; this.race = { t: 3.4, last: 4, done: false };
     Music.play('boss');
-    this.cars = this.cars.filter(c => c === pl); this.wrecks = []; this.bullets = []; this.ebullets = []; this.clouds = []; L5.fxs.length = 0; FX.list = [];
+    // Одна запись на машину — один шаг физики, в том числе при повторном старте.
+    this.cars = [pl]; this.wrecks = []; this.bullets = []; this.ebullets = []; this.clouds = []; L5.fxs.length = 0; FX.list = [];
     const a = L5.at(L5.S_RACE, { lane: 24 }), b = L5.at(L5.S_RACE, { lane: -24 });
     pl.x = a.x; pl.y = a.y; pl.ang = a.ang; pl.vx = pl.vy = 0; pl.hp = pl.maxhp; pl.dead = false; pl.s = L5.S_RACE; pl.invul = 0; pl.air = 0; pl.nitro = 0; pl.maxMul = 1; pl.flatT = 0; // старт гонки без ускорения: ни нитро, ни остатков бонусов
     this.pick = this.pick.filter(p => !(p.kind === 'nitro' && Math.abs(L5.proj(p.x, p.y).s - L5.S_RACE) < 1200));
-    this.cars.push(pl);
     const m = this.matiz = new L5.Car('matiz', b.x, b.y, b.ang); m.invul = 1e9; m.s = L5.S_RACE; m.isMatiz = true; m.lane = -24; this.cars.push(m);
     this.cam.x = pl.x; this.cam.y = pl.y; this.ammo = Math.max(this.ammo, 100); this.spawned = 0; this.copTimer = 6;
     for (const o of L5.world.cars) o.dyn = null;

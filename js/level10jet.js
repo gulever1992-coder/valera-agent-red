@@ -144,7 +144,7 @@
     drawValera(c) {
       if (P.eat && P.eat.t > 1.0) return;
       if (P.inv > 0 && !P.grab && !P.eat && (P.t * 16 | 0) % 2) return;
-      const fr = P.grab || P.eat ? 'grab' : P.hurtT > 0 ? 'hurt' : P.vy < -60 ? 'up' : P.vy > 60 ? 'down' : ((P.t * 8 | 0) % 2 ? 'hover' : 'hover2');
+      const fr = P.grab || P.eat ? 'grab' : P.hurtT > 0 ? 'hurt' : P.vy < -60 ? 'up' : P.vy > 60 ? 'down' : P.fireA > 0 ? ((P.t * 8 | 0) % 2 ? 'fire' : 'fire2') : ((P.t * 8 | 0) % 2 ? 'hover' : 'hover2');
       const can = L10.has('can10') && !P.grab && !P.eat && P.hurtT <= 0, cf = P.fireA > 0 ? ((P.t * 20 | 0) % 2 ? 'fire0' : 'fire1') : 'idle';
       const k = P.eat ? L10.lerp(0.6, 0.18, clamp(P.eat.t / 0.9, 0, 1)) : 0.6;     // владелец: Валера намного меньше Семёна, а в пасть летит как муха
       if (can) S(c, 'can10', cf, P.x + 8 * k, P.y - 14 * k, 0.22 * k);     // дальний плазмоган на ранце

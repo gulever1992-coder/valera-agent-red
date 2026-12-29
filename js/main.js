@@ -163,6 +163,7 @@ G.onLevelComplete = function (level) {
   const total = score + timeBonus + noDeath;
   const g = G.grade(id, st, G.levelHas(id, st).badges), rank = g.rank, title = g.title;
   App.results = { st, score, timeBonus, noDeath, total, rank, title, pts: g.p, shown: 0, id };
+  App.results.balance = Shop.credit(level, total);
   try {
     const key = 'valera_best2_l' + (level.id || 1);   // новая шкала очков и оценок — старые рекорды не сравниваем
     const best = JSON.parse(localStorage.getItem(key) || 'null');
@@ -239,7 +240,7 @@ const LEVELS = [
   { id: 10, name: 'ФИНАЛ', sub: 'Гигант-Семён. Крыши, небо, море', start: () => startLevel10() },
 ];
 // ТЕСТ: все уровни открыты. Вернуть открытие по прохождению — поставить OPEN_ALL = false
-const OPEN_ALL = true;
+const OPEN_ALL = false;
 function progress() { if (OPEN_ALL) return 99; try { return +(localStorage.getItem('valera_progress') || 1); } catch (e) { return 1; } }
 function applyDiff(i) {
   const d = DIFFS[i];
@@ -248,9 +249,23 @@ function applyDiff(i) {
 }
 try { const sd = localStorage.getItem('valera_diff'); if (sd != null) applyDiff(+sd); else applyDiff(1); } catch (e) { applyDiff(1); }
 function chooseDiff(levelIdx) { App.pendingLevel = levelIdx; App.diffSel = G.DIFF != null ? G.DIFF : 1; setState('difficulty'); }
+// Одна геометрия для рисования, мыши и касаний.
+function titleSlot(i, touch) {
+  return touch ? { x: WIDE / 2 - 235 + (i % 2) * 240, y: 120 + Math.floor(i / 2) * 57, w: 230, h: 50 }
+    : { x: WIDE / 2 - 115, y: 129 + i * 25, w: 230, h: 24 };
+}
+G.titlePick = (x,y) => {
+  const i = menuItems().findIndex((_,i) => {
+    const r = titleSlot(i, G.Touch?.on);
+    return x >= r.x && x < r.x+r.w && y >= r.y && y < r.y+r.h;
+  });
+  if (i < 0) return false;
+  App.menu = i; return true;
+};
 function menuItems() {
   const it = [['НАЧАТЬ ИГРУ', () => chooseDiff(0)]];
   it.push(['ВЫБОР УРОВНЯ', () => { App.lvlSel = OPEN_ALL ? 0 : Math.min(progress(), 2) - 1; setState('levels'); }]);
+  it.push(['МАГАЗИН', Shop.open]);
   it.push(['ЭНЦИКЛОПЕДИЯ', () => { Extras.openBestiary(); setState('bestiary'); }]);
   it.push(['УПРАВЛЕНИЕ', () => setState('controls')]);
   it.push(['ЗВУК: ' + (Sound.muted ? 'ВЫКЛ' : 'ВКЛ'), () => Sound.toggleMute()]);
@@ -315,6 +330,7 @@ function update(dt) {
       if (App.lockedT > 0) App.lockedT -= dt;
       break;
     }
+    case 'shop': Shop.update(I); break;
     case 'bestiary':
       if (App.t > 0.2) Extras.updateBestiary(dt, I, () => setState('title'));
       break;
@@ -336,10 +352,13 @@ function update(dt) {
         }
         return;
       }
-      if (lv.canPause && I.pressed('pause')) { App.paused = true; App.pauseSel = 0; Sound.play('select'); return; }
-      if (Pager.update(dt, lv, I)) return;   // пейджер на экране — игра на паузе
-      if (WeaponWheel.update(dt, lv, I)) return;   // меню оружия (держать Q) — время стоит
+      if (lv.canPause && I.pressed('pause')) { G.Impatient.reset(); App.paused = true; App.pauseSel = 0; Sound.play('select'); return; }
+      if (Pager.update(dt, lv, I)) { G.Impatient.reset(); return; }   // пейджер на экране — игра на паузе
+      if (WeaponWheel.update(dt, lv, I)) { G.Impatient.reset(); return; }   // меню оружия (держать Q) — время стоит
+      const aiming = lv.id === 8 && (L8.mouse.moved || L8.mouse.click || L8.mouse.gren);
       lv.update(dt);
+      if (aiming || App.level !== lv) G.Impatient.reset();
+      else G.Impatient.update(lv, dt);
       break;
     }
     case 'results': {
@@ -409,16 +428,21 @@ function drawTitle(c) {
   // меню
   const items = menuItems().map(m => m[0]);
   const tch = G.Touch && G.Touch.on;     // на телефоне пункты крупнее — по ним тычут пальцем
-  App.menuGeo = { y: 122, dy: 37, n: items.length };
-  if (tch) items.forEach((s, i) => { const y = 122 + i * 37; Art.R(c, W / 2 - 140, y + 1, 280, 33, '#000'); Art.R(c, W / 2 - 139, y + 2, 278, 31, 'rgba(38,42,50,0.85)'); Art.R(c, W / 2 - 139, y + 2, 278, 2, i ? 'rgba(255,255,255,0.12)' : '#f06a14'); G.text(s, W / 2, y + 13, { align: 'center', size: 12, color: i ? '#e8e0c8' : '#ffd84a' }); });
-  else items.forEach((s, i) => {
-    const y = 160 + i * 22, sel = App.menu === i;
-    if (sel) { Art.R(c, W / 2 - 110, y - 5, 220, 18, 'rgba(240,106,20,0.25)'); G.text('>', W / 2 - 100 + Math.sin(G.t * 8) * 2, y, { color: '#ffd84a' }); }
-    G.text(s, W / 2, y, { align: 'center', color: sel ? '#fff' : '#9aa4ae' });
+  items.forEach((s, i) => {
+    const { x,y,w,h } = titleSlot(i,tch), sel = App.menu === i, shop = s === 'МАГАЗИН';
+    if (tch) {
+      Art.R(c,x,y,w,h,'#080d14');
+      Art.R(c,x+1,y+1,w-2,h-2,shop ? '#184139' : '#242d39');
+      Art.R(c,x+1,y+1,w-2,2,shop ? '#87edbe' : i ? '#536475' : '#f06a14');
+      G.text(s,x+w/2,y+20,{ align:'center', size:12, color:shop ? '#87edbe' : i ? '#e8e0c8' : '#ffd84a' });
+    } else {
+      if (sel) { Art.R(c,x,y,w,h,'rgba(240,106,20,0.32)'); G.text('>',x+13+Math.sin(G.t*8)*2,y+7,{color:'#ffd84a'}); }
+      G.text(s,W/2,y+7,{align:'center',size:10,color:sel ? '#fff' : shop ? '#87edbe' : '#bdc7cf'});
+    }
   });
   let best = null;
   try { best = JSON.parse(localStorage.getItem('valera_best2_l1') || 'null'); } catch (e) {}
-  if (best) G.text('Рекорд ур.1: ' + best.total + ' (' + best.rank + ')', W / 2, tch ? 322 : 274, { align: 'center', size: 8, color: '#ffd84a' });
+  if (best) G.text('Рекорд ур.1: ' + best.total + ' (' + best.rank + ')', W / 2, tch ? 301 : 293, { align: 'center', size: 8, color: '#ffd84a' });
   if ((G.t * 2 | 0) % 2) G.text('Нажми ENTER', W / 2, H - 22, { align: 'center', color: '#e8e0c8' });
   G.text('v1.0 · 10 уровней', 6, H - 12, { size: 8, color: 'rgba(255,255,255,0.4)' });
 }
@@ -496,7 +520,10 @@ function drawLevels(c) {
     if (!locked) { let sb = null; try { sb = JSON.parse(localStorage.getItem('valera_stars_l' + L.id) || 'null'); } catch (e) {}
       const of = G.levelHas(L.id).badges, n = sb ? Math.min(sb.n || 0, of) : 0;     // уровни без значков — без ряда серых значков
           // значки «Ударник»: собранные цветные, остальные серые
-      for (let i = 0; i < of; i++) { c.save(); if (i >= n) { c.filter = 'grayscale(1) brightness(0.75)'; c.globalAlpha = 0.85; } Art.item(c, 'badge', x + cw / 2 + (i - (of - 1) / 2) * 22, sy, 0, 0.95); c.restore(); } }
+      for (let i = 0; i < of; i++) {
+        const bx = x + cw / 2 + (i - (of - 1) / 2) * 22, earned = i < n;
+        HUD.drawBadge(c, bx, sy, earned);
+      } }
     if (locked) G.text(L.start ? 'Пройди уровень ' + (L.id - 1) : 'В разработке', x + cw / 2, y + 226, { align: 'center', size: 8, color: '#a86a5a' });
   });
   if (App.lockedT > 0) G.text('ЭТОТ УРОВЕНЬ ЕЩЁ ЗАКРЫТ!', W / 2, 322, { align: 'center', color: '#ff5a3a', outline: true });
@@ -553,6 +580,7 @@ function drawResults(c) {
   });
   if (r.shown > 2.3) {
     G.text('ИТОГО: ' + r.total, W / 2, 242, { size: 16, align: 'center', color: '#ffd84a', outline: true });
+    G.text(r.balance == null ? 'Не удалось сохранить очки' : 'На счету в магазине: ' + r.balance, W / 2, 296, { align: 'center', color: r.balance == null ? '#ff8975' : '#87edbe' });
     const k = Math.min(1, (r.shown - 2.6) * 3);
     if (k > 0) {
       c.save(); c.translate((W - 640) / 2 + 588, 276); c.scale(1 + (1 - k) * 2, 1 + (1 - k) * 2);
@@ -646,11 +674,12 @@ function draw() {
     case 'loading': drawSplash(c); break;
     case 'title': drawTitle(c); break;
     case 'controls': drawControls(c); break;
+    case 'shop': Shop.draw(c); break;
     case 'bestiary': Extras.drawBestiary(c); break;
     case 'credits': Extras.drawCredits(c); break;
     case 'difficulty': drawDifficulty(c); break;
     case 'levels': drawLevels(c); break;
-    case 'play': App.level.draw(c); if (G.wideUi) G.wideUi(c); WeaponWheel.draw(c); Pager.draw(c); if (App.paused) drawPause(c); break;
+    case 'play': App.level.draw(c); if (G.wideUi) G.wideUi(c); G.Impatient.aside(c, App.level); WeaponWheel.draw(c); Pager.draw(c); if (App.paused) drawPause(c); break;
     case 'results': drawResults(c); break;
     case 'soon': drawSoon(c); break;
     case 'sprites': drawSprites(c); break;
@@ -685,7 +714,7 @@ function frame(now) {
     Promise.all([document.fonts.load('8px "Press Start 2P"', 'AZ'), document.fonts.load('8px "Press Start 2P"', 'АЯ')]),
     new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => { App.fontOK = true; });
   requestAnimationFrame(frame);
-  const [head, street] = await Promise.all([G.loadImage('assets/valera_head.png'), G.loadImage('assets/street.jpg'), Spr.load(), Spr.loadBGs(), L2.load(), L3.load(), L4.load(), L5.load(), L6.load(), L7.load(), V4.load()]).catch(e => { console.error(e); App.bootErr = String(e); return []; });
+  const [head, street] = await Promise.all([G.loadImage('assets/valera_head.png'), G.loadImage('assets/street.jpg'), Spr.load(), Spr.loadBGs(), G.Impatient.load(), L2.load(), L3.load(), L4.load(), L5.load(), L6.load(), L7.load(), V4.load()]).catch(e => { console.error(e); App.bootErr = String(e); return []; });
   if (App.bootErr) return;
   G.img.valeraHeadSrc = head; G.img.street = street;
   await fontWait;
@@ -695,6 +724,7 @@ function frame(now) {
   titleActor.a.setAnim('walk');
   const q = new URLSearchParams(location.search);
   if (q.has('credits')) { startCredits(); return; }
+  if (q.has('shop')) { Shop.open(); return; }
   if (q.has('best')) { Extras.openBestiary(); setState('bestiary'); return; }
   if (q.has('sprites')) { App.spriteScale = +(q.get('scale') || 0.5); setState('sprites'); return; }
   if (q.has('edit6')) { startLevel6({ at: +(q.get('x') || 90) }); L6Edit.open(); }

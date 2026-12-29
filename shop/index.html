@@ -1,0 +1,218 @@
+<!doctype html><html lang="ru"><meta charset="UTF-8"><title>Магазин у Насти • Валера</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:arc;src:url(ps2p-cyrillic.woff2);unicode-range:U+0400-04ff}@font-face{font-family:arc;src:url(ps2p-latin.woff2)}
+*{box-sizing:border-box}body{margin:0;color:#fff7e7;background:linear-gradient(#081321ce,#06101bf2),url(shop.webp) center/cover fixed;font:16px/1.45 system-ui}button,input,a{font:inherit;color:inherit;background:#25384b;border:2px solid #4b6379;padding:10px 14px;cursor:pointer;text-decoration:none;font-weight:700;border-radius:4px}input{min-width:0;max-width:100%;cursor:text;background:#0a1622}button:hover,button:focus-visible,a:hover,.sel{border-color:#ffae46;background:#77442a}button:disabled{opacity:.5;cursor:default}button:active{translate:0 2px}main{width:min(1140px,95%);margin:3vh auto}h1,h2,p{margin:0}h1,.pixel{font:clamp(13px,2vw,22px)/1.4 arc;color:#ffbd54}small,.tag{font:700 14px/1.4 Consolas,monospace;color:#a7bdcc;letter-spacing:.05em}header,.row,footer,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{margin-bottom:18px}header>div:last-child{text-align:right}#balance{color:#7bebb7;font:clamp(11px,1.7vw,18px)/1.5 arc}#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.lot{display:flex;flex-direction:column;background:#1b2b3b;border:3px solid #43546a;align-items:stretch;box-shadow:0 4px #070c14;position:relative;padding:0;overflow:hidden;border-radius:0;text-align:left;min-width:0}.lot:hover,.lot:focus-visible{border-color:#ffbc50;outline:none}.lot:hover .price,.lot:focus-visible .price{background:#a44411;color:white}.no{position:absolute;left:6px;top:6px;background:#0a1525dc;padding:4px 6px;font:11px/1.25 arc;z-index:1}.lot img{width:100%;aspect-ratio:1.85;object-fit:cover}.info{display:flex;flex-direction:column;align-items:start;padding:7px 10px 10px;flex:1}.info small{color:#ffc16c;font-size:12px}.name{font-size:clamp(14px,1.3vw,18px)}.price{background:#0b1520;color:#7bebb7;padding:9px;text-align:center;font:clamp(10px,1vw,14px)/1.45 arc}.mystery{font:clamp(26px,4vw,48px)/1 arc;display:grid;place-items:center;aspect-ratio:2.55;color:#d1dfeb}.sealed .lot{justify-content:end}.sealed .lot:hover{background:#543621}.owned{border-color:#579e85}footer{margin-top:16px;justify-content:flex-start;background:#111e2d;border:2px solid #354960;padding:5px;flex-wrap:nowrap}footer img{width:clamp(65px,8vw,100px);image-rendering:pixelated}footer p{font-weight:bold}.hint{text-align:center;font:12px/1.7 monospace;color:#b9c9da;margin-top:10px}
+dialog{color:inherit;width:min(900px,96%);max-width:none;max-height:94dvh;overflow:auto;padding:0;background:#101e2d;border:2px solid #537188;border-radius:9px}dialog::backdrop{background:#030812e8}dialog>header{position:sticky;top:0;background:#14293d;z-index:8;margin:0;padding:10px 14px;flex-wrap:nowrap}#title{font-size:clamp(16px,2.5vw,24px)}#close{white-space:nowrap;padding:7px 14px}section{display:none}section.active{display:block}.pad,#confirm{padding:18px}.pad>:not(:first-child),#confirm>*+*{margin-top:13px}#buy,#launch{background:#b44d14;border-color:#ffb349}.actions{justify-content:flex-start}.art,video,audio{display:block;width:100%;object-fit:contain;max-height:64vh}#showcase img.art{background:#07111b;max-height:51vh}video{background:black;aspect-ratio:16/9}.tag,b{color:#ffbf6a}.media{display:grid;grid-template-columns:42% 1fr;gap:17px;align-items:center}.media img{width:100%;max-height:48vh;object-fit:cover}.media p{font-size:clamp(16px,2vw,23px);font-weight:bold;margin:10px 0}.media>div{min-width:0}.media small{display:block;margin-top:8px}details{cursor:pointer}#document{text-align:center;background:#fae9c6;color:#33231d;padding:18px;border:5px double #936e34}#document strong{font:bold 28px Georgia;display:block;overflow-wrap:anywhere}#archive{display:flex;background:url(hall.webp) center/cover;align-items:end;justify-content:space-evenly;padding:30px 0 10px}#archive img{height:clamp(135px,33vw,300px);max-width:42%;object-fit:contain;image-rendering:pixelated}#archive #before{width:40%;height:auto;aspect-ratio:1;object-fit:cover}#drawing{max-height:230px;overflow:auto}table{width:100%;text-align:left;font-variant-numeric:tabular-nums}th{position:sticky;top:0;background:#152b42}td,th{padding:6px}tr:nth-child(odd){background:#21394e}#guard{padding:0;width:100%;max-height:46vh;overflow:hidden;border:3px solid #ad4844}#guard img{display:block;width:100%;max-height:45vh;object-fit:contain}#guard.go{background:#1c7050;border-color:#69ff9a}#signal{font:bold 20px monospace}.frame{width:100%;aspect-ratio:16/9;background:#080d17;display:none}iframe{width:100%;height:100%;border:0}.frame:fullscreen{background:black;display:block}#bridge,#mine{position:relative;overflow:hidden;aspect-ratio:16/9;background:url(arena.jpg) center/cover}#bridge img,#mine img{pointer-events:none;user-select:none}#party{position:absolute;inset:0}#party img{position:absolute;bottom:9%;height:45%}.den{left:4%}.toast{left:20%;animation:sip 1.1s steps(6) infinite;transform-origin:50% 95%}@keyframes sip{50%{transform:rotate(-5deg)}}#party b{position:absolute;bottom:2%;left:4%;font:bold clamp(9px,1.5vw,14px) monospace;background:#17101ad9;padding:3px}.prompt{position:absolute;right:5%;top:6%;font:clamp(8px,1.3vw,13px) arc;text-shadow:1px 2px black}.play .toast,.play .prompt{display:none}#spin{position:absolute;top:17%;right:8%;height:83%;aspect-ratio:1;touch-action:none;cursor:grab}#ring{position:absolute;inset:15.91%;border:3px dashed #ffe4ac;border-radius:50%;pointer-events:none}#rotor{display:none;position:absolute;height:44%;width:44%;left:28%;top:28%;z-index:1}.play #rotor{display:block}#trail img{position:absolute;width:7%;transform:translate(-50%,-50%)}#msg{display:block}
+#mine{aspect-ratio:5/3;background-image:url(pit.png);touch-action:manipulation;outline:none;isolation:isolate}#mine>*{position:absolute;translate:-50% -50%}.cell{cursor:pointer;aspect-ratio:1}.cell img{width:100%;height:100%}.cell.focus{outline:2px solid #ffde88;outline-offset:-3px;z-index:1}.cell.on{filter:brightness(1.13)}.cell.laid{filter:hue-rotate(85deg)}.cell strong{position:absolute;font:bold clamp(10px,2vw,16px) monospace;top:4%;left:4%;background:#79d6ec;color:#091525;padding:0 4px}.cell.lock strong{background:#f18063}.cell .relay{position:absolute;width:40%;height:47%;left:30%;top:26%}.on .relay{filter:hue-rotate(103deg)}#walker{width:6%;z-index:3}#meters{color:#aaf2ca}#notice{min-height:2em}
+@media(max-width:820px){#grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lot{border-width:2px}.info{padding:5px}.name{font-size:13px}.info small{font-size:10px}.price{font-size:10px;padding:7px 2px}.no{font-size:9px;top:2px;left:2px}.mystery{aspect-ratio:1.65}header>div:last-child{display:none}#mode{font-size:13px}.pad{padding:11px}.media{display:block}.media img{max-height:31vh;object-fit:contain}.row button{font-size:13px;padding:8px}.actions{gap:6px}#shaft .pad{padding:6px}#shaft #mine{width:100%}#party b{font-size:8px}footer p{font-size:13px}small{font-size:12px}}@media(max-width:410px){#grid:not(.sealed){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{main,dialog>header,section:not(#cert),#cert .pad>*:not(#document){display:none!important}dialog{position:static;width:100%;border:none;background:white}dialog::backdrop{background:white}}
+</style>
+<main><header><div><h1>МАГАЗИН У НАСТИ</h1><small id=count></small></div><button id=mode></button><div><small>НА СЧЕТУ · ДЕМО</small><div id=balance></div></div></header><div id=grid></div>
+<footer><img src=seller.png alt=Настя><div><p id=talk>Сначала платишь, потом узнаёшь за что.</p><small>Пробные покупки • Игровые очки не списываются</small></div></footer><p class=hint>Стрелки — выбор　 Enter — открыть　 Esc — назад</p></main>
+<dialog id=showcase><header><h2 id=title></h2><button id=close>Назад ×</button></header><div id=confirm hidden><h2 id=cost></h2><p>Содержимое узнаешь после покупки. Баланс демоверсии сбрасывается при обновлении страницы.</p><button id=buy>Потратить очки</button></div>
+
+<div id=blurb style="padding:12px 16px;background:#213546;color:#ffe2a4;font:16px/1.4 Arial,sans-serif" hidden></div>
+<section id=cert><div class="pad"><div class=media><img src=diploma.png><div><label>Фамилия и имя<br><input id=person maxlength=32 placeholder="Валера"></label><div class=actions><button id=print>Распечатать</button></div></div></div><div id=document>СЕВМОЛОТ　★　ОТДЕЛ КАДРОВ<h2>Справка № 001</h2>Настоящим подтверждаем, что<strong id=employee>Валера</strong>сегодня молодец. В чём именно, комиссия пока не разобралась.<p>Действительна до первой ошибки. Подпись — Наташка.</p></div></div></section>
+<section><img class=art src=wall.png alt="Валера на балконе и оба Дениса"><div class="row pad"><span>Соседи • 1920 × 1080</span><a download="Выборгск.png" href=wall.png>Скачать обои</a></div></section>
+<section><div class=pad><div id=archive><div id=before style="background:url(proto.png) 0 0/600% 200%;image-rendering:pixelated"></div><img id=after src=post0.png></div><div class=row><button id=prev>←</button><b id=pose></b><button id=next>→</button></div><div class=actions><button id=people>Показать Наташку</button><button id=loop>Смотреть подряд</button></div><p>Слева прототип из первой сборки 81e1fa0. Справа Валера из цеха или Наташка из раннего набора 7623b5b. У Наташки позы в двух сборках разные.</p></div></section>
+<section><div class=pad><div class=media><img src=plan.png><div><h2>Путь к крану</h2><p>Чертёж цеха и ведомость из первой миссии.</p><small>Иллюстрация условная. Координаты ниже взяты из сборки уровня с зерном 1987.</small></div></div><div class=actions><button id=pl>Платформы</button><button id=lad>Лестницы</button><button id=check>Сохранения</button><a href=plan.png download>Чертёж</a></div><div id=drawing></div></div></section>
+<section><div class=pad><div class=media><img src=flat.png><div><small>ДОМОФОН • 00:25</small><p id=interline>Кто там?</p><audio controls preload=none src=intercom.mp3 id=inter></audio></div></div></div></section>
+<section><div class=pad><div class=media><img src=band.png><div><b>Слёзы сварщика</b><p>Не звони мне в цех</p><audio controls preload=none src=punk.mp3></audio><small>Любимый эмо-панк Валеры • инструментал</small></div></div></div></section>
+<section><div class=pad><div class=media><img src=phone.png><div><b id=who>Входящий · Сева</b><p id=line>Валера, ты где был?</p><audio controls id=call preload=none src=sevaG.mp3></audio></div></div></div></section>
+<section><div class=pad><p>Забери пельмень, когда охрана отвернётся. Нажми на него сразу после сигнала. Выиграй три раунда подряд.</p><button id=guard aria-label="Схватить пельмень"><img src=guard.png></button><div class=row><b id=signal>Охрана на посту</b><button id=ready>Начать</button></div></div></section>
+<section><div class=pad><div class=media><img src=rock.png><div><b>Валера • Лемурия</b><p id=verse>Демо с речитативом</p><audio id=song controls preload=none src=lemuria.mp3></audio></div></div><details id=lyrics><summary>Слова</summary></details></div></section>
+<section><div class=pad><p>Фильтр меняет экран всей игры. Чёрно-белый режим открывается словом <b>КИРПИЧ</b>.</p><div class=actions><input id=code placeholder="Чит-код" maxlength=15><button id=bw>Ввести</button></div><div class=actions id=filters><button data-effect=retro>Старая плёнка</button><button data-effect=ice>Полярная ночь</button><button data-effect=neon>Дискотека</button><button data-effect=none>Без фильтра</button></div><img class=art id=sample src=hall.webp><p id=effect></p><button id=goGame>Проверить в игре</button><div class=frame id=frame></div></div></section>
+<section><div class=pad><p>Выбери ответ за Валеру. Сможешь уговорить Стаса выйти за тебя на вторую смену?</p><img class=art src=break.png><p id=says></p><div class=actions id=choices></div></div></section>
+<section><div id=bridge><span class=prompt>КРУТИ ПО ПУНКТИРУ</span><div id=party><img src=cake.png class=den><img src=vod.png class=toast><b>ДЕНИС О. • ДЕНЬ РОЖДЕНИЯ</b></div><div id=spin><div id=ring></div><div id=trail></div><img id=rotor src=spin.png></div></div><div class=pad><div class=row><h2>Циркуль Валеры</h2><button id=again>Ещё бутылку</button></div><p>День рождения Дениса О. под мостом. Валера выпил бутылку водки и решил нарисовать блевотиной идеальный круг.</p><b id=msg></b>Веди пальцем или мышью по пунктиру. Резко отпусти, и Валера докрутится как спиннер. Оценка зависит от ровности круга.</div></section>
+<section id=shaft><div class=pad><h2>Шахтёрнет</h2><div class=row><b id=level></b><span id=meters></span></div>
+<div id=mine tabindex=0 aria-label="Схема проводки"></div>
+<p id=notice aria-live=polite></p><div class=row><button id=undoMine>Сбросить</button><button id=launch>Тянуть кабель</button><button id=newMine>Другая схема</button></div><details><summary>Как подключить Валеру</summary>Поворачивай секции нажатием. Правая кнопка крутит в обратную сторону. На клавиатуре выбирай стрелками и поворачивай пробелом. Жёлтым подсвечен путь от щитка. Проведи его через все коробки с молнией и выведи к Валере. Коробки должны стать зелёными. Красные секции с крестиком закреплены. Пары с одинаковой буквой вращаются в противоположные стороны.</details></div></section>
+<section><video controls playsinline preload=none poster=vova-cover.jpg src=vova-omni.mp4></video><div class=pad><p>Викей записывает обращение к зрителям. Во дворе начинается реклама «Весёлого молочника». До конца рекламного блока телевизор не дожил.</p><a class=save href=vova-omni.mp4 download>Скачать мультфильм</a></div></section>
+<section><video controls playsinline preload=none poster=tape-cover.jpg src=tape-omni.mp4></video><div class=pad><b>ЛЮБИМЫЙ ФИЛЬМ ВАЛЕРЫ • 18+</b><p>Странствующий волшебник стучится в круглую дверь. Взрослая хозяйка-хоббитка приглашает его показать волшебную палочку. На самом интересном месте запись обрывается.</p><a class=save href=tape-omni.mp4 download>Скачать кассету</a></div></section>
+
+</dialog><script>
+const descriptions=[
+'Наташка подписала справку, что ты молодец. В графе «Основание» написала «Мать просила».',
+'Денис О. машет с балкона. Денис Ч. машет от машины. Валера машет им обоим. Ключи от машины всё ещё у Валеры.',
+'Первые пробы Валеры и Наташки. Листай по кадру — видно, в какой момент у неё кончилось терпение.',
+'Завод выдал Валере план цеха. Он сразу обвёл карандашом все места, откуда начальник его не увидит.',
+'Запись с домофона. Валера забыл ключи и впервые узнал, что́ ему велено отвечать, когда его нет дома.',
+'Любимая кассета Валеры. На стороне А — эмо-панк, на стороне Б — та же песня, записанная через стену соседом снизу.',
+'Сева звонит узнать, куда пропал Валера. Версию про хлеб и молоко он проверяет довольно странным способом.',
+'На охрану ужина потратили две зарплаты. Остался один пельмень. У тебя три попытки унести его со склада.',
+'Песня Валеры про запреты, печень и страну, где его наконец поймут. Бас записали ночью. Утром записали жалобу соседей.',
+'Валера нашёл сервисное меню старого телевизора. Теперь можно убрать цвет во всей игре или выкрутить его так, что зазвонят соседи.',
+'Переписка со Стасом. Тебе нужен выходной, ему — веская причина за тебя поработать. Подбери слова.',
+'Денис О. попросил нарисовать круг для игры в дартс. Валера сказал, что циркуль у него с собой.',
+'Шахтёр устроился в техподдержку. До квартиры Валеры три участка кабеля и ни одной розетки, которую можно просто перезагрузить.',
+'Вова впервые вышел в эфир. У Валеры в этот же момент вышла реклама молока. У телевизора вышел срок службы.',
+'«Я когда увидел название, ржал как конь. Потом три раза перематывал. Помехи каждый раз с одного и того же места». — Валера'
+]
+
+const q=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),call=q('#call'),song=q('#song'),dlg=q('dialog'),embedded=window.parent!==window,gameBuild=true,items=[["Справка для мамы","Распечатать","diploma.png",1500],["Соседи","Скачать обои","wall.png",2200],["Первые герои","Листать архив","hall.webp",2999],["Чертёж цеха","Изучить уровень","plan.png",3500],["Кто там?","Домофон • 0:25","flat.png",4200],["Не звони мне в цех","Эмо-панк","band.png",5000],["Ты где был?","Звонок Севы","phone.png",6200],["Последний пельмень","Проверить реакцию","guard.png",7500],["Лемурия","Слушать трек","rock.png",8800],["Чёрный кирпич","Включить фильтры","road.png",9999],["Сменщик","Выбрать реплики","break.png",11500],["Циркуль Валеры","Крутить спиннер","arena.jpg",13500],["Шахтёрнет","Проложить кабель","pit.png",16000],["Викей ТВ","Мультфильм","vova-cover.jpg",19500],["Властелин писек","Кассета 18+","tape-cover.jpg",25000]]
+let selected=0,owned=new Set(),balance=200000,preview=true,mediaTimer,guardTimer,phase,round,stage,active=-1
+const params=new URLSearchParams(location.search),no=i=>String(i+1).padStart(2,'0'),money=n=>n.toLocaleString('ru-RU')
+function grid(){
+q('#mode').textContent=preview?'Как в игре':'Показать содержимое';q('#grid').className=preview?'':'sealed';q('#grid').replaceChildren()
+items.forEach(([name,type,file,price],i)=>{
+ let b=document.createElement('button'),open=preview||owned.has(i)
+ b.className='lot'+(owned.has(i)?' owned':'');b.innerHTML='<span class=no>'+no(i)+'</span>'+(open?'<img src="'+file+'" alt=""><span class=info><small>'+type+'</small><span class=name>'+name+'</span></span>':'<span class=mystery>?</span>')+'<span class=price>'+(owned.has(i)?'ОТКРЫТЬ':money(price))+'</span>'
+ b.onclick=()=>openItem(i);b.onfocus=b.onmouseenter=()=>{selected=i;q('#talk').textContent=open?type+' • '+name:'Сначала платишь, потом узнаёшь за что.'}
+ q('#grid').append(b)
+})
+q('#balance').textContent=money(balance)+' ОЧК.';q('#count').textContent=preview?'ВСЕ 15 ТОВАРОВ • ПРОСМОТР':'ОТКРЫТО '+owned.size+' / 15'
+}
+function openItem(i){
+if(!items[i])return;active=selected=i
+let ask=!gameBuild&&!preview&&!owned.has(i)
+q('#title').textContent=no(i)+' • '+(ask?'Секретный товар':(i===14?'Любимый фильм Валеры 18+ · ':'')+items[i][0])
+q('#blurb').hidden=ask;q('#blurb').textContent=ask?'':descriptions[i];q('#confirm').hidden=!ask;q('#cost').textContent='Потратить '+money(items[i][3])+' очков?'
+all('section').forEach((s,k)=>s.classList.toggle('active',!ask&&k===i))
+if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+if(!gameBuild)history.replaceState(null,'','#'+(i+1))
+if(i===12&&!ask)q('#mine').focus({preventScroll:true})
+}
+function stopAll(){clearInterval(mediaTimer);q('#loop').textContent='Смотреть подряд';clearTimeout(guardTimer);phase='off';q('#ready').disabled=false;q('#guard').classList.remove('go');q('#signal').textContent='Охрана на посту';all('audio,video').forEach(m=>m.pause());q('#frame').replaceChildren();q('#frame').style.display='none';q('#sample').hidden=false;q('#sample').style.display='';active=-1}
+q('#mode').onclick=()=>{preview=!preview;grid()}
+q('#buy').onclick=()=>{if(owned.has(selected)||items[selected][3]>balance)return;owned.add(selected);balance-=items[selected][3];grid();openItem(selected)}
+q('#close').onclick=()=>dlg.close()
+function send(action,value){parent.postMessage({shop:true,action,value},location.origin)}
+dlg.onclose=()=>{stopAll();if(gameBuild&&embedded)send('close');else{history.replaceState(null,'',location.pathname+location.search);all('.lot')[selected]?.focus({preventScroll:true})}}
+document.addEventListener('keydown',e=>{if(dlg.open||gameBuild)return
+let cols=getComputedStyle(q('#grid')).gridTemplateColumns.split(' ').length
+let delta={ArrowUp:-cols,ArrowDown:cols,ArrowLeft:-1,ArrowRight:1}[e.code];if(delta){e.preventDefault();all('.lot')[(selected+15+delta)%15].focus()}})
+q('#person').oninput=e=>q('#employee').textContent=e.target.value.trim()||'Валера';q('#print').onclick=()=>print()
+let frameNo=0,who=0
+function pose(n){frameNo=(n+6)%6;let i=frameNo+6*who;q('#before').style.backgroundPosition=(frameNo*20)+'% '+(who*100)+'%';q('#after').src='post'+i+'.png';q('#pose').textContent=(who?'Наташка':'Валера')+' • '+(frameNo+1)+' / 6'}
+q('#next').onclick=()=>pose(frameNo+1);q('#prev').onclick=()=>pose(frameNo-1);q('#people').onclick=()=>{who=1-who;q('#people').textContent=who?'Показать Валеру':'Показать Наташку';pose(0)}
+q('#loop').onclick=()=>{if(q('#loop').textContent==='Стоп'){clearInterval(mediaTimer);q('#loop').textContent='Смотреть подряд'}else{mediaTimer=setInterval(()=>pose(frameNo+1),430);q('#loop').textContent='Стоп'}};pose(0)
+const data={"floor":4986,"plats":[{"x":0,"y":4986,"w":640,"h":60,"oneway":false,"look":"floor"},{"x":196,"y":4948,"w":38,"h":38,"oneway":false,"look":"crate"},{"x":470,"y":4836,"w":150,"h":8,"oneway":true,"look":"girder"},{"x":376,"y":4778,"w":85,"h":8,"oneway":true,"look":"scaffold"},{"x":269,"y":4722,"w":137,"h":8,"oneway":true,"look":"scaffold"},{"x":127,"y":4654,"w":95,"h":8,"oneway":true,"look":"scaffold"},{"x":234,"y":4587,"w":132,"h":8,"oneway":true,"look":"scaffold"},{"x":448,"y":4515,"w":56,"h":8,"oneway":true,"look":"scaffold","bonus":true,"pk":{"kind":"badge","x":476,"y":4515}},{"x":238,"y":4437,"w":146,"h":8,"oneway":true,"look":"girder"},{"x":355,"y":4381,"w":119,"h":8,"oneway":true,"look":"girder"},{"x":473,"y":4311,"w":93,"h":8,"oneway":true,"look":"girder"},{"x":368,"y":4252,"w":91,"h":8,"oneway":true,"look":"girder"},{"x":239,"y":4193,"w":287,"h":8,"oneway":true,"look":"scaffold"},{"x":468,"y":4133,"w":87,"h":8,"oneway":true,"look":"girder"},{"x":315,"y":4065,"w":89,"h":8,"oneway":true,"look":"girder"},{"x":460,"y":4004,"w":103,"h":8,"oneway":true,"look":"girder"},{"x":400,"y":3943,"w":210,"h":8,"oneway":true,"look":"girder"},{"x":473,"y":3899,"w":64,"h":8,"oneway":true,"look":"hook","mover":{"x1":473,"y1":3899,"x2":56,"y2":3815,"speed":62,"pause":1}},{"x":20,"y":3763,"w":140,"h":8,"oneway":true,"look":"girder"},{"x":174,"y":3704,"w":124,"h":8,"oneway":true,"look":"pipe"},{"x":262,"y":3645,"w":116,"h":8,"oneway":true,"look":"pipe"},{"x":381,"y":3588,"w":91,"h":8,"oneway":true,"look":"pipe"},{"x":230,"y":3525,"w":88,"h":8,"oneway":true,"look":"pipe"},{"x":128,"y":3463,"w":361,"h":8,"oneway":true,"look":"pipe"},{"x":359,"y":3403,"w":114,"h":8,"oneway":true,"look":"girder"},{"x":206,"y":3334,"w":130,"h":8,"oneway":true,"look":"girder"},{"x":371,"y":3274,"w":112,"h":8,"oneway":true,"look":"girder"},{"x":237,"y":3230,"w":70,"h":8,"oneway":true,"look":"scaffold","bonus":true,"pk":{"kind":"pelmeni","x":272,"y":3230}},{"x":446,"y":3207,"w":146,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":299,"y":3147,"w":132,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":409,"y":3090,"w":132,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":290,"y":3022,"w":282,"h":8,"oneway":true,"look":"scaffold"},{"x":300,"y":2959,"w":210,"h":8,"oneway":true,"look":"girder"},{"x":375,"y":2917,"w":60,"h":8,"oneway":true,"look":"lift","mover":{"x1":375,"y1":2917,"x2":375,"y2":2669,"speed":55,"pause":1.2}},{"x":209,"y":2651,"w":150,"h":8,"oneway":true,"look":"girder"},{"x":451,"y":2789,"w":90,"h":8,"oneway":true,"look":"scaffold"},{"x":60,"y":2587,"w":116,"h":8,"oneway":true,"look":"girder"},{"x":177,"y":2521,"w":107,"h":8,"oneway":true,"look":"girder"},{"x":68,"y":2461,"w":146,"h":8,"oneway":true,"look":"girder"},{"x":267,"y":2394,"w":88,"h":8,"oneway":true,"look":"girder"},{"x":155,"y":2332,"w":368,"h":8,"oneway":true,"look":"girder"},{"x":180,"y":2273,"w":84,"h":8,"oneway":true,"look":"scaffold"},{"x":45,"y":2206,"w":133,"h":8,"oneway":true,"look":"scaffold"},{"x":79,"y":2162,"w":64,"h":8,"oneway":true,"look":"hook","mover":{"x1":79,"y1":2162,"x2":520,"y2":2078,"speed":62,"pause":1}},{"x":480,"y":2026,"w":140,"h":8,"oneway":true,"look":"girder"},{"x":356,"y":1957,"w":146,"h":8,"oneway":true,"look":"girder"},{"x":213,"y":1888,"w":129,"h":8,"oneway":true,"look":"girder"},{"x":332,"y":1822,"w":132,"h":8,"oneway":true,"look":"girder"},{"x":326,"y":1642,"w":131,"h":8,"oneway":true,"look":"girder"},{"x":195,"y":1582,"w":273,"h":8,"oneway":true,"look":"scaffold"},{"x":171,"y":1514,"w":110,"h":8,"oneway":true,"look":"girder"},{"x":242,"y":1449,"w":132,"h":8,"oneway":true,"look":"girder"},{"x":206,"y":1383,"w":210,"h":8,"oneway":true,"look":"girder"},{"x":88,"y":1323,"w":134,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":258,"y":1265,"w":135,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":160,"y":1208,"w":135,"h":8,"oneway":true,"look":"pallet","crumble":{"state":"idle"}},{"x":280,"y":1151,"w":114,"h":8,"oneway":true,"look":"pipe"},{"x":153,"y":1086,"w":150,"h":8,"oneway":true,"look":"pipe"},{"x":83,"y":1024,"w":110,"h":8,"oneway":true,"look":"pipe"},{"x":24,"y":956,"w":322,"h":8,"oneway":true,"look":"pipe"},{"x":239,"y":892,"w":140,"h":8,"oneway":true,"look":"girder"},{"x":150,"y":836,"w":94,"h":8,"oneway":true,"look":"girder"},{"x":211,"y":769,"w":150,"h":8,"oneway":true,"look":"girder"},{"x":99,"y":702,"w":336,"h":8,"oneway":true,"look":"scaffold"},{"x":92,"y":641,"w":145,"h":8,"oneway":true,"look":"scaffold"},{"x":243,"y":582,"w":90,"h":8,"oneway":true,"look":"scaffold"},{"x":230,"y":520,"w":210,"h":8,"oneway":true,"look":"girder"},{"x":217,"y":410,"w":96,"h":8,"oneway":true,"look":"scaffold"},{"x":347,"y":310,"w":96,"h":8,"oneway":true,"look":"scaffold"},{"x":0,"y":220,"w":640,"h":8,"oneway":true,"look":"none"}],"ladders":[{"x":572,"y":4836,"w":16,"h":150},{"x":302,"y":4437,"w":16,"h":150},{"x":378,"y":1642,"w":16,"h":180},{"x":327,"y":220,"w":16,"h":300}],"check":[{"x":485,"y":3943},{"x":385,"y":2959},{"x":291,"y":1383},{"x":315,"y":520}]}
+function table(k){let list=data[k];q('#drawing').innerHTML='<table><thead><tr><th>№</th><th>X</th><th>Над полом</th><th>Ширина</th><th>Высота</th></tr></thead><tbody>'+list.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+Math.round(p.x)+'</td><td>'+Math.round(data.floor-p.y)+'</td><td>'+(p.w||'—')+'</td><td>'+(p.h||'—')+'</td></tr>').join('')+'</tbody></table>';q('#drawing').scrollTop=0}
+q('#pl').onclick=()=>table('plats');q('#lad').onclick=()=>table('ladders');q('#check').onclick=()=>table('check');table('plats')
+q('#inter').ontimeupdate=e=>q('#interline').textContent=['Звонок…','Кто там?','Валера. Открой, я здесь живу.','Валеры нет дома.','Так я поэтому и звоню!','Валера. Назовись курьером. У меня инструкция.','Доставка. Пицца.','Оставьте у двери.','А я?','И вы.','Конец связи'][[0.73,2.41,6.338,8.498000000000001,10.952,16.982,19.942,22.117,23.344,24.659000000000002].filter(t=>e.target.currentTime>=t).length]
+function waitGuard(){phase='wait';q('#ready').disabled=true;q('#guard').classList.remove('go');q('#signal').textContent='Раунд '+(round+1)+'/3 • Не трогай…'
+guardTimer=setTimeout(()=>{phase='go';q('#guard').classList.add('go');q('#signal').textContent='ХВАТАЙ!';guardTimer=setTimeout(()=>finishGuard('Не успел. Пельмень ушёл под охраной.'),900-round*180)},1000+Math.random()*2700)}
+function finishGuard(s){phase='off';clearTimeout(guardTimer);q('#signal').textContent=s;q('#ready').disabled=false;q('#guard').classList.remove('go')}
+q('#ready').onclick=()=>{round=0;waitGuard()};q('#guard').onclick=()=>{if(phase==='off'||!phase)return;clearTimeout(guardTimer);if(phase==='wait')return finishGuard('Рано! Руки на стол.');if(++round===3)finishGuard('Пельмень спасён. Сметану охраняет другой отдел.');else waitGuard()}
+let fx=gameBuild?params.get('fx')||'none':'none'
+function applyEffect(id){let css={"none":"none","mono":"grayscale(1)","retro":"sepia(.95)","ice":"hue-rotate(165deg)","neon":"saturate(2) hue-rotate(285deg)"};if(!Object.hasOwn(css,id))return;fx=id;q('#sample').style.filter=css[id];q('#frame').style.filter=css[id];q('#effect').textContent=id==='none'?'Обычные цвета.':'Фильтр включён.';if(gameBuild&&embedded)send('fx',id)}
+q('#bw').onclick=()=>{if(q('#code').value.trim().toUpperCase()==='КИРПИЧ')applyEffect('mono');else q('#effect').textContent='Код не подошёл.'}
+all('[data-effect]').forEach(b=>b.onclick=()=>applyEffect(b.dataset.effect))
+q('#goGame').onclick=()=>{if(gameBuild){dlg.close();return}q('#frame').innerHTML='<iframe allowfullscreen src="../"></iframe>';q('#frame').style.display='block';q('#sample').style.display='none';q('iframe').focus()}
+function chat(i){let [line,...a]=[
+['Стас — Чего тебе, Валер?',['Выйдешь за меня?',1],['Вторая смена. Двойная ставка.',2]],
+['Стас — Конечно. Уже вышел на перекур.',['Я про работу!',3],['Ладно. Сначала договор.',2]],
+['Стас — А платит кто?',['Бухгалтерия.',3],['Я. Пельменями.',4]],
+['Стас — Тогда ты сначала за меня на первую выйди.',['Попробовать ещё',0]],
+['Стас — По рукам. Только охрану сам отвлекай.',['Начать заново',0]]][i];q('#says').textContent=line;q('#choices').replaceChildren();for(let [s,j] of a){let b=document.createElement('button');b.textContent=s;b.onclick=()=>chat(j);q('#choices').append(b)}}chat(0)
+
+
+
+const lines=['Валера, ты где был?','Ходил за молоком и хлебом.','Но твоя рыжая задница сухая и совсем не пахнет.','Да пошёл ты нахер, Сева!']
+call.ontimeupdate=()=>{let i=[.9,2.59,5.05,10,12].filter(t=>t<=call.currentTime).length-1;q('#who').textContent=i<0?'Входящий · Сева':i===4?'Вызов завершён':i%2?'Валера':'Сева';q('#line').textContent=lines[i]||'···'}
+const words=['Опя-я-я-я-ять…','Не дала!','Ну ёб твою мать!','Ну чё это, блять, за хуйня?!','Бухать нельзя…','Жена запретила,','И печень болит у меня.','Зарплаты нема…','Ну ёб твою мать!','Что за хуйня?!','А где найти то место,','Бухают там все с детства,','Лемурией','Названа страна!']
+q('details').innerHTML+='<p>'+words.join('<br>')+'</p>'
+song.ontimeupdate=()=>q('#verse').textContent=words[[4,6,8,10,14,16,18,21,23,25,28,30,33,35].filter(t=>t<=song.currentTime).length-1]||'Лемурия'
+
+const cv=q('#spin'),tau=Math.PI*2;let path,angle,prev,held,done,turn,err
+let spin=0,last=0,velocity=0,radius=225;function reset(){cancelAnimationFrame(spin);velocity=0;path=[];angle=0;held=null;turn=err=0;done=false;q('#bridge').classList.remove('play');q('#msg').textContent='Денис О.  —  Валер, я просил свечи задуть.';paint()}
+function paint(){q('#rotor').style.transform='rotate('+(angle+Math.PI/2)+'rad)';let trail=q('#trail');if(!path.length)trail.replaceChildren();for(let i=trail.childElementCount*3;i<path.length;i+=3){let a=document.createElement('img');a.src='splash.png';a.style.left=50+path[i][0]/6.6+'%';a.style.top=50+path[i][1]/6.6+'%';trail.append(a)}}
+function read(e){let b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*660/b.width-330,y=(e.clientY-b.top)*660/b.height-330;return [Math.atan2(y,x),Math.hypot(x,y)]}
+cv.onpointerdown=e=>{if(done||held!==null)return;cancelAnimationFrame(spin);velocity=0;last=performance.now();held=e.pointerId;cv.setPointerCapture(held);q('#bridge').classList.add('play');[prev]=read(e);if(!path.length)angle=prev;paint()}
+cv.onpointerup=e=>{if(held===e.pointerId)cv.onpointermove(e)};cv.onlostpointercapture=()=>{held=null;if(done||performance.now()-last>100)return;let t=performance.now();function glide(now){let dt=Math.min(32,now-t);t=now;if(done||held!==null||Math.abs(velocity)<.0004)return;advance(velocity*dt,radius);velocity*=Math.pow(.985,dt/16);spin=requestAnimationFrame(glide)}spin=requestAnimationFrame(glide)}
+cv.onpointermove=e=>{if(e.pointerId!==held||done)return;let [a,r]=read(e),d=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));prev=a;if(r<55||Math.abs(d)>2.7||Math.abs(d)<0.0001)return
+let now=performance.now();velocity=.52*velocity+.48*Math.max(-.018,Math.min(.018,d/Math.max(5,now-last)));last=now;radius=r;advance(d,r)}
+function advance(d,r){let n=Math.ceil(Math.abs(d)*60)
+for(let i=0;i<n;i++){angle+=d/n;turn+=d/n;let R=Math.min(309,r);if(path.length>2200){done=true;err=tau;break}err+=Math.min(1,Math.abs(R-225)/110)*Math.abs(d/n);path.push([R*Math.cos(angle),R*Math.sin(angle)]);if(Math.abs(turn)>=tau-.012){done=true;break}}
+let score=Math.max(0,Math.round(100*(1-err/tau)));q('#msg').textContent=done?score+' / 100　Денис О. — '+(score>85?'Я по нему теперь бассейн выкопаю.':score>55?'Это я так на фото с паспорта выгляжу.':'Валер, это вообще мой ботинок.'):'Оборот '+Math.floor(100*Math.abs(turn)/tau)+'%';paint()}
+q('#again').onclick=reset;reset();
+const mine=q('#mine')
+const levels=[[5,3,9,1,0],[6,4,14,2,2],[7,5,19,3,4]]
+const dx=[0,1,0,-1],dy=[-1,0,1,0],rot=m=>((m<<1)&15)|(m>>3)
+let pairs=[],W,H,N,start,end,plan,parts,origin,locks,boxes,cursor,level=0,moves,mode,run,px,ox,oy,trace,best=0
+function neighbor(i,d){let x=i%W+dx[d],y=Math.floor(i/W)+dy[d];return x<0||y<0||x>=W||y>=H?-1:x+W*y}
+function generate(l){
+level=l;let [w,h,min,b,k]=levels[l];W=w;H=h;N=W*H;start=W*(H-1);end=W-1
+let path=[start],seen=new Set(path)
+function search(i){
+if(i===end)return path.length>=min&&path.length<=min+4
+if(path.length>min+3)return false
+let choices=[0,1,2,3].map(d=>neighbor(i,d)).filter(j=>j>=0&&!seen.has(j))
+while(choices.length){let j=choices.splice(Math.floor(Math.random()*choices.length),1)[0];path.push(j);seen.add(j);if(search(j))return true;seen.delete(j);path.pop()}return false}
+if(!search(start))throw Error('path')
+boxes=Array.from({length:b},(_,i)=>path[Math.floor((i+1)*path.length/(b+1))]);locks=new Set()
+for(let i=1;i<=k;i++)locks.add(path[Math.round(i*(path.length-1)/(k+1))])
+plan=Array.from({length:N},()=>[3,6,12,9,5,10][Math.floor(Math.random()*6)])
+path.forEach((p,j)=>{let dir=n=>[0,1,2,3].find(d=>neighbor(p,d)===n)
+plan[p]=(1<<(j?dir(path[j-1]):3))|(1<<(j===path.length-1?1:dir(path[j+1])))})
+origin=plan.map((m,i)=>{if(locks.has(i))return m;for(let n=Math.floor(Math.random()*4);n>0;n--)m=rot(m);return m})
+pairs=[]
+let free=path.filter(p=>p!==start&&p!==end&&!locks.has(p)&&!boxes.includes(p))
+for(let pair=0;pair<l;pair++){
+let a=free.shift(),b=free.pop()
+if(a==null||b==null)break
+pairs.push([a,b]);origin[a]=rot(plan[a]);origin[b]=rot(rot(rot(plan[b])))
+}
+if(origin[start]===plan[start])origin[start]=rot(origin[start])
+px=Math.min(106,Math.floor(608/W),Math.floor(406/H));ox=(800-W*px)/2;oy=(480-H*px)/2;resetMine()
+}
+function inspect(){
+let p=start,d=3,trail=[],used=new Set()
+while(p>=0&&!used.has(p)&&(parts[p]&(1<<d))){
+trail.push(p);used.add(p);let out=Math.log2(parts[p]^(1<<d))
+if(p===end&&out===1)return {trail,exit:true,ok:boxes.every(x=>used.has(x))}
+p=neighbor(p,out);d=(out+2)%4}
+return {trail,exit:false,ok:false}}
+function resetMine(){cancelAnimationFrame(run);moves=0;mode='wire';parts=origin.slice();cursor=start;update()}
+function update(){
+trace=inspect();q('#level').textContent='Заявка '+(level+1)+' / 3　•　'+['Подвал','Коллектор','Старая шахта'][level]
+q('#meters').textContent='Коробки '+boxes.filter(i=>trace.trail.includes(i)).length+' / '+boxes.length+'　•　Поворотов '+moves
+q('#newMine').textContent='Другая схема';q('#launch').disabled=!trace.ok||mode!=='wire'
+q('#notice').textContent=trace.ok?'Цепь собрана. Можно тянуть кабель!':trace.exit?'До дома дошли, но пропустили коробку.':'Соедини щиток слева с квартирой справа через все коробки.'
+drawMine()
+}
+function turnCable(i,n=1){if(mode!=='wire'||i<0||i>=N)return;cursor=i
+if(locks.has(i)){drawMine();q('#notice').textContent='Секция приварена. Подведи провод с другой стороны.';return}
+let other=pairs.find(pair=>pair.includes(i))?.find(j=>j!==i)
+while(n--){parts[i]=rot(parts[i]);if(other!==undefined)parts[other]=rot(rot(rot(parts[other])))}
+moves++;update()
+if(other!==undefined&&!trace.ok)q('#notice').textContent='Секции с одной буквой крутятся одновременно в разные стороны.'}
+function pos(i){return [ox+(i%W+.5)*px,oy+(Math.floor(i/W)+.5)*px]}
+function drawMine(progress=-1){
+if(!trace)return
+let [sx,sy]=pos(start),[ex,ey]=pos(end),src=sx-px/2-43,dest=ex+px/2+43
+function place(el,x,y,w){el.style.left=x/8+'%';el.style.top=y/4.8+'%';el.style.width=w/8+'%';if(!el.parentNode)mine.append(el)}
+if(progress<0){
+mine.replaceChildren()
+for(let i=0;i<N;i++){
+let j=trace.trail.indexOf(i),on=j>=0,k=pairs.findIndex(a=>a.includes(i)),m=parts[i],straight=m===5||m===10
+let file=straight?(on?'power.png':'bar.png'):(on?'corner.png':'bend.png'),r=straight?+(m===5):[3,6,12,9].indexOf(m)
+let el=document.createElement('div');el.className='cell'+(i===cursor?' focus':'')+(on?' on':'')+(locks.has(i)?' lock':'')
+el.innerHTML='<img src="'+file+'" style="transform:rotate('+r*90+'deg)">'+(boxes.includes(i)?'<img class=relay src=relay.png>':'')+(locks.has(i)?'<strong>×</strong>':k>=0?'<strong>'+['А','Б'][k]+'</strong>':'')
+place(el,...pos(i),px)}
+for(let [f,x,y] of [['box.png',src,sy],['val.png',dest,ey],['lineman.png',src,sy]]){let el=document.createElement('img');el.src=f;if(f==='lineman.png'){el.id='walker';el.hidden=true}place(el,x,y,78)}
+}else{
+let points=[[src,sy],...trace.trail.map(pos),[dest,ey]],i=Math.floor(progress),t=progress-i,el=q('#walker')
+trace.trail.forEach((j,k)=>mine.children[j].classList.toggle('laid',k+1<=progress))
+el.hidden=mode==='done'
+if(!el.hidden)place(el,...points[i].map((v,k)=>v*(1-t)+points[i+1][k]*t),58)
+}}
+
+function lay(){
+if(!trace.ok||mode!=='wire')return
+mode='lay';q('#launch').disabled=true;q('#notice').textContent='Шахтёр тянет оптоволокно…'
+let t=performance.now(),len=trace.trail.length+1
+function tick(now){let f=Math.min(len,(now-t)/215)
+if(f<len)run=requestAnimationFrame(tick)
+else{mode='done';q('#notice').textContent=['Валера — А чего вайфай только в подвале ловит?','Валера — До подъезда добивает. Я на пятом.','Валера — Заработало! А пароль от соседского какой?'][level];q('#newMine').textContent=level===2?'Ещё раз с начала':'Следующая заявка'}
+drawMine(f)}
+run=requestAnimationFrame(tick)}
+q('#launch').onclick=lay;q('#newMine').onclick=()=>generate(mode==='done'?(level+1)%3:level);q('#undoMine').onclick=resetMine
+mine.onpointerdown=e=>{let b=mine.getBoundingClientRect(),x=Math.floor(((e.clientX-b.left)*800/b.width-ox)/px),y=Math.floor(((e.clientY-b.top)*480/b.height-oy)/px);if(x>=0&&y>=0&&x<W&&y<H)turnCable(x+y*W,e.button===2?3:1)}
+mine.oncontextmenu=e=>e.preventDefault()
+window.addEventListener('keydown',e=>{if(!q('#shaft').classList.contains('active')||mode!=='wire')return
+let d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.code)
+if(d>=0){e.preventDefault();let j=neighbor(cursor,d);if(j>=0)cursor=j;drawMine()}
+if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();turnCable(cursor,e.shiftKey?3:1)}})
+generate(0);
+q('main').remove();let i=Number(params.get('i'));if(embedded&&parent.canViewShopReward?.(i)){q('#goGame').textContent='Вернуться в магазин';openItem(i);if(i===9)applyEffect(fx)}</script>

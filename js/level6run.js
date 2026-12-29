@@ -216,7 +216,7 @@ L6.Run = class {
     wd.checkpoints = D.checkpoints.map(c => Object.assign({ active: false, y: L6.GROUND }, c));
     this.hints = D.hints.map(h => Object.assign({ shown: 0 }, h));
     this.player = new L6.Player(level.startX || 90, L6.GROUND);
-    if (level.grown) { this.player.sc = 1.5; this.player.grow(); }
+    if (level.grown) { this.player.sc = 1.5; this.player.grow(false); }
     if (level.wand) this.player.hasWand = true;
     if (level.hp) this.player.hp = level.hp;
     this.respawn = { x: this.player.x };
@@ -467,6 +467,7 @@ L6.Run = class {
       Spr.draw(c, 'fg6', q.fr, sx, q.top ? hh * 0.8 - 6 : Math.max(H + q.dy, 288 + hh), 1, { scale: q.s }); }
     c.filter = 'none';
     c.restore();
+    L6.drawMushroomFX(c, this.player);
     G.drawBubbles(c, cx, -cu);
     Game.drawHUD(c, this.player, wd);
     L6.drawWeaponHUD(c, this.player);

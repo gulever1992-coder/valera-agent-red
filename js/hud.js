@@ -117,7 +117,7 @@ const HUD = {};
       const x = px + lw + 10 + i * 19, y = py + ph / 2, on = i < got, fresh = on && i === got - 1 && HUD.badgeT > 0;
       const pop = fresh ? 1 + Math.sin(HUD.badgeT * 12) * 0.25 * HUD.badgeT : 1;
       if (fresh) { c.save(); c.globalAlpha = HUD.badgeT * 0.6; c.fillStyle = '#fff6a0'; c.beginPath(); c.arc(x, y, 12 * pop, 0, Math.PI * 2); c.fill(); c.restore(); }     // вспышка при подборе
-      c.save(); if (!on) { c.filter = 'grayscale(1) brightness(0.75)'; c.globalAlpha = 0.85; } Art.item(c, 'badge', x, y, 0, 0.95 * pop); c.restore();
+      HUD.drawBadge(c, x, y, on, pop);
     }
   };
 
@@ -426,4 +426,21 @@ const Pager = {
     G.text('ОК', px + 95, py + ph - 26, { size: 8, align: 'center', color: '#e8e0c8' });
     if (m.out == null && m.t > 0.7 && (G.t * 2 | 0) % 2 === 0) G.text((Game.keyName ? Game.keyName('jump') : 'Z') + ' — ДАЛЬШЕ', px + pw / 2, py + ph + 6, { size: 8, align: 'center', color: '#ffd84a', outline: true });
   },
+};
+
+HUD.drawBadge = function (c, bx, sy, earned, pop = 1) {
+        c.save();
+        if (earned) {
+          c.shadowColor = '#ffb800'; c.shadowBlur = 7;
+        } else {
+          c.globalAlpha = 0.25; c.filter = 'grayscale(1)';
+        }
+        Art.item(c, 'badge', bx, sy, 0, (earned ? 1 : 0.8) * pop);
+        c.restore();
+        if (earned) {
+          c.save(); c.beginPath(); c.arc(bx + 6, sy + 5, 4.5, 0, Math.PI * 2);
+          c.fillStyle = '#095538'; c.fill();
+          c.beginPath(); c.moveTo(bx + 3.5, sy + 5); c.lineTo(bx + 5.5, sy + 7); c.lineTo(bx + 9, sy + 3);
+          c.lineWidth = 1.6; c.strokeStyle = '#fff'; c.stroke(); c.restore();
+        }
 };

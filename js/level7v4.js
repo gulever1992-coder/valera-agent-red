@@ -14,7 +14,6 @@ V4.load = async function () {
   Object.assign(f, { tw_sign: 'tw_sign.png', tw_cam: 'tw_cam.png' }); for (let i = 0; i < 6; i++) f['tw_win' + i] = 'tw_win' + i + '.png';
   for (let i = 0; i < 4; i++) { f['roomA' + i] = 'roomA' + i + '.jpg'; f['roomB' + i] = 'roomB' + i + '.jpg'; }
   L9.img = L9.img || {}; await Promise.all(['vAim9', 'vRun9', 'vRunUD9', 'vJump9', 'vClimb9', 'vRoll9', 'fxL9'].map(async n => { const d = window.L9D && L9D[n]; if (!d || L9.img[n]) return; L9.N[n] = {}; (d.n || []).forEach((nm, i) => L9.N[n][nm] = i); try { L9.img[n] = await G.loadImage('assets/l9/' + n + (d.add ? '.jpg' : '.png')); } catch (e) {} }));   // Валера с автоматом (после главаря) — листы ур.9
-  try { V4.pCmd = await G.loadImage('assets/spr/p_cmd.png'); } catch (e) {}   // портрет спецназовца ур.2 (усатый) — для охраны v4
   await Promise.all(Object.entries(f).map(async ([k, n]) => { try { V4.img[k] = await G.loadImage('assets/l7v4/' + n); } catch (e) {} }));
 };
 
@@ -34,6 +33,11 @@ V4.setupAnims = function () {
   // Валера v4: на четвереньках (ползком), лай, протискивание в будку, кнопки, удар ногой в прыжке
   Object.assign(Spr.ANIM.valera7, { crouch: A4('val4', [0]), sneak: A4('val4', r4(0, 5), 9), bark4: A4('val4', [6, 7], 7), squeeze4: A4('val4', [11, 12], 5),
     panel4: A4('val4', [13, 14], 3), kick4: A4('val4', [9, 10], 6), hang4: A4('v7b', [4, 5], 3) });
+  if (Spr.installValera7) {
+    Spr.installValera7();
+    Spr.ANIM.valera7.sneak = { ...Spr.ANIM.valera7.crawl, fps: 6 };
+    Spr.ANIM.valera7.crouch = Spr.ANIM.valera7.cWind = A4('valeraFlow', ['W1']);
+  }
   // канализация: крысы и бомжи ур.2 (новые циклы ходьбы из Flow, удар/нокаут — кадры ур.2)
   const M = (sh, i) => ({ fr: [[sh, i]], fps: 1 });
   Spr.ANIM.rat4 = { walk: A4('rat7', [0, 1, 2, 3], 12), stand: A4('rat7', [8, 9], 3), attack: A4('rat7', [5]), hurt: A4('rat7', [6]), ko: A4('rat7', [7]) };

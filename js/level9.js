@@ -23,6 +23,7 @@ WHO.mrx = WHO.mrx || { name: 'ГОСПОДИН ИКС', color: '#ff4040', voice:
   // кадр листа: якорь (x, y); s — масштаб; o: rot, flip, a, sy, add (наложение lighter)
   L9.spr = (c, sh, i, x, y, s = 1, o = {}) => {
     const d = D()[sh] || (window.L8D && window.L8D[sh]); if (!d) return; const f = d.f[typeof i === 'number' ? i : (L9.N[sh] ? L9.N[sh][i] : (d.n || []).indexOf(i))], im = L9.img[sh]; if (!f || !im) return;
+    if (Spr.valeraPose?.(c, sh, typeof i === 'number' ? i : (L9.N[sh] ? L9.N[sh][i] : (d.n || []).indexOf(i)), x, y, s, o)) return;
     const k = s * 0.5;
     c.save(); c.translate(Math.round(x), Math.round(y));
     if (o.rot) c.rotate(o.rot);

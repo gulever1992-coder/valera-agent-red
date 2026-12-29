@@ -140,7 +140,7 @@
   ], { music: 'cutscene' });
 
   // ================= ДЖЕТПАК СБИТ -> ПЛОТ -> ПОДЛОДКА (владелец 2026-11-08: всё нарисовано заново во Flow, assets/l10/mid) =================
-  const MI = (c, n, x, y, h, o = {}) => { const im = L10.img['mid_' + n]; if (!im) return; const k = h / im.height, w = im.width * k; c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); c.globalAlpha = o.a ?? 1; c.imageSmoothingEnabled = true; c.drawImage(im, -w * (o.ax ?? 0.5), -h * (o.ay ?? 1), w, h); c.restore(); };
+  const MI = (c, n, x, y, h, o = {}) => { if (Spr.valeraScene?.(c, n, x, y, h, o)) return; const im = L10.img['mid_' + n]; if (!im) return; const k = h / im.height, w = im.width * k; c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); c.globalAlpha = o.a ?? 1; c.imageSmoothingEnabled = true; c.drawImage(im, -w * (o.ax ?? 0.5), -h * (o.ay ?? 1), w, h); c.restore(); };
   // вода фона поверх того, что «в воде»: тот же фон ниже линии y0 с мягким краем
   const waterOver = (c, plate, y0, dy = 0) => { const im = L10.img[plate]; if (!im) return; const wc = waterOver.c || (waterOver.c = document.createElement('canvas')); wc.width = 640; wc.height = 360 - y0 + 30; const w = wc.getContext('2d'); w.imageSmoothingEnabled = true;
     w.drawImage(im, 0, -(y0 - 30) + dy, 640, 360); const g = w.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); w.globalCompositeOperation = 'destination-in'; w.fillStyle = g; w.fillRect(0, 0, 640, wc.height); c.drawImage(wc, 0, y0 - 30); };

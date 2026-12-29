@@ -482,14 +482,19 @@
       if (P.surfT > 0) { S(c, 'vDive10', 'up1', P.x, WY + 8 * P.K, DK * P.K, { flip: fl }); return; }     // вынырнул — хватает воздух
       if (P.swim) { S(c, 'vSea10', ((P.t * 3) | 0) % 2 ? 'swim0' : 'swim1', P.x, WY + 18 * P.K, 0.42 * P.K, { flip: fl }); return; }
       // владелец: гранатомёт всегда один и тот же — РПГ из листов ур.9 во всех позах (раньше стоя был другой, барабанный vAim10)
-      let sh = 'vAim9_rocket', fr = { diag: 'diag', up: P.fireA > 0 ? 'up' : 'diag', ddiag: P.fireA > 0 ? 'crouchFire' : 'crouch', down: 'down' }[P.aim] || (P.fireA > 0 ? 'fire' : 'stand');     // в кадре up вшит дым — только при выстреле
-      if (P.st === 'run') { sh = 'vRun9_rocket'; fr = 'r' + [0, 1, 2, 4, 5, 6][(P.t * 9 | 0) % 6];     /* r3, r7 — со вшитым выхлопом */ if (P.aim === 'ddiag' || P.aim === 'down') { sh = 'vRunUD9_rocket'; fr = ['u0', 'u1', 'd0', 'u1'][(P.t * 10 | 0) % 4]; }     /* в листе все кадры смотрят вниз-вперёд; без кадров со вшитым пламенем (критик) */ }
+      let sh = 'vAim9_rocket', fr = { diag: 'diag', up: 'up', ddiag: 'down', down: 'down' }[P.aim] || (P.fireA > 0 ? 'fire' : 'stand');
+      if (P.st === 'run') {
+        const aim = ['up','diag'].includes(P.aim) ? 'u' : ['down','ddiag'].includes(P.aim) ? 'd' : '';
+        sh = aim ? 'vRunUD9_rocket' : 'vRun9_rocket';
+        fr = (aim || 'r') + ((P.t * 10 | 0) % (aim ? 4 : 8));
+      }
       if (P.st === 'jump') { sh = 'vJump9_rocket'; fr = P.vy < -200 ? 'rise' : ['flip1', 'flip2', 'flip3'][(P.t * 9 | 0) % 3]; }
-      if (!P.gun) { sh = sh.replace('_rocket', '').replace('vRunUD9', 'vRun9'); if (sh === 'vRun9' && fr[0] === 'u') fr = 'r' + ((P.t * 12 | 0) % 8); if (sh === 'vAim9') fr = 'stand'; }
+      if (!P.gun) { sh = sh.replace('_rocket', '').replace('vRunUD9', 'vRun9'); if (sh === 'vRun9' && fr[0] !== 'r') fr = 'r' + ((P.t * 12 | 0) % 8); if (sh === 'vAim9') fr = 'stand'; }
       if ((P.wpn === 'racket' || !P.gun) && L10.img.mid_ri0) {     // ракетка в руке, гранатомёт за спиной (лист fin2/src/rkS*.jpg)
         const T0 = AT().swingT ?? 0.34; let n;
         if (P.swingT > 0) { const u = 1 - P.swingT / T0; n = P.swUp ? (u < 0.18 ? 'rw3' : u < 0.62 ? 'rw4' : 'rw5') : (u < 0.18 ? 'rw0' : u < 0.62 ? 'rw1' : 'rw2'); }
         else if (P.st === 'jump') n = P.vy < 0 ? 'rj0' : 'rj1'; else if (P.st === 'run') n = 'rr' + ((P.t * 9 | 0) % 6); else n = 'ri' + ((P.t * 1.6 | 0) % 2);
+        if (Spr.valeraScene?.(c, n, P.x, P.y + 1, P.K * (AT().rkH ?? 172) / 2, { flip: fl })) return;
         const im = L10.img['mid_' + n]; if (im) { const H = P.K * 0.5 * (AT().rkH ?? 172) * im.height / L10.img.mid_ri0.height, w = im.width * H / im.height; c.save(); c.translate(P.x, P.y + 1); if (fl) c.scale(-1, 1); c.imageSmoothingEnabled = true; c.drawImage(im, -w * 0.5, -H, w, H); c.restore(); return; } }
       S9(c, sh, fr, P.x, P.y + 1, P.K, { flip: fl });
     },

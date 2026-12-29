@@ -13,7 +13,7 @@ L7.load = async function () {
     hall: 'hall.jpg', van_in: 'van_in.jpg', road: 'road.jpg', mrx_box: 'mrx_box.jpg' };
   await Promise.all(Object.entries(names).map(async ([k, f]) => { try { L7.img[k] = await G.loadImage('assets/l7/' + f); } catch (e) {} }));
   try { L7.img.card = await G.loadImage('assets/l7_card.jpg'); } catch (e) {}
-  for (const k of ['stas', 'maxim', 'deniso', 'denisch', 'leather', 'biker7', 'cmd7', 'cmdr7', 'mrx']) { try { G.portraits[k] = await G.loadImage('assets/spr/p_' + k + '.png'); } catch (e) {} }
+  for (const k of ['stas', 'deniso', 'denisch', 'leather', 'biker7', 'mrx']) { try { G.portraits[k] = await G.loadImage('assets/spr/p_' + k + '.png'); } catch (e) {} }
 };
 
 // ---------- анимации ----------
@@ -28,6 +28,7 @@ L7.setupAnims = function () {
     thumb: A7('v7b', [6, 7], 2), tied: A7('v7b', [11]), sit: A7('v7b', [12]), sitCross: A7('v7b', [13]), shoutFist: A7('v7b', [14, 15], 4), sigh: A7('v7a', [18]),   // v7b 16 (анфас) владелец убрал
     duckRun: A7('v7b', [17, 18, 19, 20], 11), dazed: A7('v7a', [18]), look: A7('v7a', [18]),
   });
+  Spr.installValera7?.();
   Spr.ANIM.guard7 = {
     walk: A7('g7', r7(0, 7), 8), drag: A7('g7', r7(0, 7), 6), stand: A7('g7', [8]), look: A7('g7', [9]), alert: A7('g7', [10]), point: A7('g7', [11]), run: A7('g7', r7(12, 15), 11),
     tie: A7('g7', [16, 17], 3), stagger: A7('g7', [18]), ko: A7('g7', [19]), sit: A7('g7', [20]), aim: A7('g7', [21]),
@@ -42,8 +43,6 @@ L7.setupAnims = function () {
   Spr.ANIM.rep7 = { stand: A7('press7', [8]), talk: A7('press7', [9, 10], 3), point: A7('press7', [11]), walk: A7('press7', [8, 9], 3), run: A7('press7', [11], 1), shock: A7('press7', [11]) };
   Spr.ANIM.stas7 = { walk: A7('stas7', r7(0, 9), 10), stand: A7('stas7', [10]), talk: A7('stas7', [11, 12], 3), laugh: A7('stas7', [13, 14], 4), point: A7('stas7', [15, 16, 17], 3),
     sit: A7('stas7', [18]), sitTalk: A7('stas7', [18, 19, 20, 21], 3), wave: A7('stas7', [22, 23], 4), shrug: A7('stas7', [24, 25], 2) };
-  Spr.ANIM.max7 = { walk: A7('max7', r7(0, 7), 9), wave: A7('max7', [8, 9], 4), shrug: A7('max7', [10, 11], 2), stand: A7('maxt7', [0]), talk: A7('maxt7', [6, 7], 3), laugh: A7('maxt7', [11, 12], 4),
-    point: A7('maxt7', [15]), cross: A7('maxt7', [18, 19], 1), sit: A7('maxt7', [20]), sitTalk: A7('maxt7', [20, 21, 22, 23], 3) };
   const lea = L7.has('lea7');
   Spr.ANIM.leather7 = { stand: A7('leap7', [20, 21, 22], 2), disgust: A7('leap7', [16, 17, 18, 19], 4), mount: A7('leap7', [0, 1, 2, 3], 6, { once: true }), seat: A7('leap7', [4, 5, 6, 7], 3),
     lean: A7('leap7', [8, 9, 10, 11], 6), waveSeat: A7('leap7', [12, 13, 14, 15], 6),
@@ -73,9 +72,9 @@ L7.drawBike = function (c, q, t, cx = 0) {
   Spr.draw(c, sheet, fi, x, by - jig + fh * 0.0, 1);
   if (q.mv && L7.has('van7')) Spr.drawC(c, 'van7', 7 + Math.floor(t * 10) % 3, rx - 22 - (t * 30 % 10), wy + 4, 0, 0.8);
 };
-// фургон Стаса: кадры van7 0 закрыт, 1 дверь открыта, 2 со Стасом и Максом; 3-6 колесо; 7-9 выхлоп
+// фургон Стаса: кадры van7 0 закрыт, 1 дверь открыта, 2 с пассажирами (не используется); 3-6 колесо; 7-9 выхлоп
 L7.drawVan = function (c, q, t, cx = 0) {
-  const fi = q.door ? 1 : q.crew ? 2 : 0;
+  const fi = q.door ? 1 : 0;
   const f = Spr.frame('van7', fi); if (!f) return;
   const fw = f[2] / 2, fh = f[3] / 2, ax = f[4] / 2;
   const x = q.x - cx, gy = q.y, wr = 15.5, wy = gy - wr, jig = q.mv ? (Math.floor(t * 14) % 2) : 0;

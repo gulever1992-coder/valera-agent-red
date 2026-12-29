@@ -67,7 +67,7 @@
       wd.spawnPlayerProj = (k, x, y, d) => { const p = new Game.Proj(k, x, y, d); p.poof = () => {}; wd.projs.push(p); };
       wd.ev = id => this.ev(id);
       const pl = this.pl = new Game.Player(v.x, FL); pl.onGround = true; pl.controls = false; pl.facing = 1;
-      if (!has('v1_crawl6')) pl.drawOpts = () => (pl.anim === 'crawl' || pl.anim === 'crawlIdle' ? { scale: 0.84 } : {});
+      if (!Spr.valeraPose && !has('v1_crawl6')) pl.drawOpts = () => (pl.anim === 'crawl' || pl.anim === 'crawlIdle' ? { scale: 0.84 } : {});
       this.yurik = new G.Actor('yurik1', W + 40, FL, -1); this.yurik.headH = 90;
       this.brick = null; this.warnT = 0; this.dodged = false; this.told = false; this.aim = false; this.birdT = 0; this.nagT = 0; this.nagN = 0;
       // голубь на ящике у левой стены, чайка под потолком, голубь на полу

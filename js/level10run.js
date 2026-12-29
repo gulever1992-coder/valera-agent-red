@@ -327,7 +327,7 @@
     M.drawFront = (c, P) => {
       if (M.toJet && M.jetT > 0.4) {     // надевает джетпак (vJetUp10: 0-2 надевает, 3-5 запуск, 7 взлёт)
         const k = M.jetT - 0.4, up = Math.max(0, k - 1.75), y = P.y - up * up * 140;
-        const f = k < 0.8 ? 1 : k < 1.15 ? 2 : k < 1.4 ? 3 : k < 1.6 ? 4 : k < 1.75 ? 5 : 7;
+        const f = k < 0.34 ? 0 : k < 0.8 ? 1 : k < 1.15 ? 2 : k < 1.4 ? 3 : k < 1.6 ? 4 : k < 1.75 ? 5 : k < 1.94 ? 6 : 7;
         if (L10.has('vJetUp10')) S(c, 'vJetUp10', 'j' + f, P.x, y, 0.95, { flip: P.dir < 0 });
         else if (L10.has('vJet10')) S(c, 'vJet10', 'up', P.x, y - 46, 0.5);
       }

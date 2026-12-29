@@ -80,7 +80,7 @@ L6.Player = class extends Game.Player {
   }
   get box() { const s = this.sc; return this.crouch ? { x: this.x - 11 * s, y: this.y - 44 * s, w: 22 * s, h: 43 * s } : { x: this.x - 10 * s, y: this.y - 70 * s, w: 20 * s, h: 69 * s }; }
   drawOpts() { return { scale: this.sc }; }
-  grow() { this.scT = 1.5; this.growT = 5; }
+  grow(eaten = true) { if (eaten) this.mushroomFX = 5; this.scT = 1.5; this.growT = 5; }
   hurt(dmg, fromX, world) { return super.hurt(Math.round(dmg * 1.3 * (this.sc > 1.2 ? 0.75 : 1)), fromX, world); }
   update(dt, world) {
     if (this.growT > 0) { this.growT -= dt; if (this.growT <= 0) { this.scT = 1; G.say(this, 'Эффект гриба прошёл...', 1.2); } }
@@ -171,6 +171,7 @@ L6.Player = class extends Game.Player {
     else if (this.freeT > 0) a = 'py2';   // вырвался: кольца питона разлетаются
     else if (this.hurtT > 0) a = 'hurt';
     else if (this.castT > 0 && this.hasWand) a = this.crouch ? 'castCrouch' : !this.onGround ? 'castAir' : this.aimUp ? 'castUp' : this.castT > 0.17 ? 'castWind' : 'castFire';
+    else if (this.atk?.low && this.atk.kind === 'punch' && Spr.ANIM[this.animSet].cPunch) a = this.atk.t < 0.05 ? 'crouch' : 'cPunch';
     else if (this.atk) a = this.atk.kind === 'upper' ? 'upper' : this.atk.side ? 'cross' : 'jab';
     else if (this.crouch) a = 'crouch';
     else if (!this.onGround) a = this.vy < 0 ? 'jump' : 'fall';
@@ -183,6 +184,7 @@ L6.Player = class extends Game.Player {
     if (this.controls === false) this.inv = 0;       // в катсценах update не идёт, inv «замерзал» и Валера мигал/пропадал
     const hit = this.inv > 0 && this.hurtT > 0 && !this.dead && !this.stuck;   // после удара — короткая красная вспышка, без мигания и прозрачности
     const sc = Number.isFinite(this.sc) && this.sc > 0.3 ? this.sc : 1;
+    if (G.Impatient.draw(c, this, this.x - camX, this.y - camY, this.facing, sc)) return;
     if (this.stuck) camX -= Math.sin(this.stuck.t * 40) * (1 + (this.stuck.jolt || 0) * 3);   // дёргается в кольцах
     const vc = this.voidClip;   // края пентаграммы: снизу тело уходит в кольцо, сверху — вылезает из кольца
     if (vc) { c.save(); c.beginPath(); if (vc.top) c.rect(vc.x - camX - 160, vc.y, 320, 500); else c.rect(vc.x - camX - 160, vc.y - 600, 320, 600); c.ellipse(vc.x - camX, vc.y, 46 * Math.max(1, sc * 0.8), 11, 0, 0, Math.PI * 2); c.clip(); }
@@ -235,4 +237,22 @@ L6.Spell = class {
     if (this.seek || this.wave) { c.globalAlpha = 0.35; Spr.drawC(c, 'spells6', this.sp.fr, this.x - cx - this.vx * 0.04, this.y - (this.wave ? 0 : this.vy * 0.04), this.rot, sc * 0.8); c.globalAlpha = 1; }
     Spr.drawC(c, 'spells6', this.sp.fr, this.x - cx, this.y, this.rot, sc);
   }
+};
+
+// Второе изображение слегка отстаёт от движения. HUD рисуется поверх эффекта.
+L6.drawMushroomFX = function (c, pl) {
+  if (!pl || !(pl.mushroomFX > 0)) return;
+  const t = 5 - pl.mushroomFX, fade = Math.min(1, t / 0.32, pl.mushroomFX / 0.75);
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  c.save();
+  if (!reduced) {
+    c.globalAlpha = 0.28 * fade;
+    c.drawImage(c.canvas, -4 + 3 * Math.sin(t * 3), -3 + 2 * Math.cos(t * 4), W + 8, H + 6);
+  }
+  const hue = reduced ? 275 : 270 + t * 80;
+  const tint = c.createLinearGradient(0, 0, W, H);
+  for (const k of [0, 0.5, 1]) tint.addColorStop(k, 'hsl(' + (hue + k * 140) + ',95%,58%)');
+  c.globalAlpha = fade * (reduced ? 0.09 : 0.16);
+  c.fillStyle = tint; c.fillRect(0, 0, W, H);
+  c.restore();
 };

@@ -18,6 +18,7 @@ L6.sceneDraw = function (level, run, extra) {
     run.drawLayerFront(c, cx);
     c.save(); c.translate(-cx, 0); FX.draw(c); c.restore();
     if (extra && extra.draw) extra.draw(c, cx);
+    L6.drawMushroomFX(c, run.player);
     G.drawBubbles(c, cx, 0);
     Scene.drawDialog(c);
     if (st.title) G.levelCard(c, st.title.k, st.title.a, st.title.b, st.title.c);
@@ -63,7 +64,7 @@ L6.sceneEat = function (level, run) {
     yield* Scene.say('valera', 'Очевидно, еды тут нет. Нужно выживать! Съем и я этот гриб!', pl);
     run.eatProp = null;
     pl.forcePose = 'eat0'; pl.setAnim('eat0'); yield 0.9;
-    pl.forcePose = 'eat1'; pl.setAnim('eat1'); Sound.play('swig'); yield 0.5;
+    pl.forcePose = 'eat1'; pl.setAnim('eat1'); pl.mushroomFX = 5; Sound.play('swig'); yield 0.5;
     pl.forcePose = 'chew'; pl.setAnim('chew'); yield 1.1;
     pl.forcePose = 'eat3'; pl.setAnim('eat3'); yield 0.7;
     G.say(pl, 'Что-то мне нехорошо...', 1.3);
@@ -72,7 +73,7 @@ L6.sceneEat = function (level, run) {
     pl.forcePose = 'glow'; pl.setAnim('glow');
     yield* Scene.tween(1.1, k => { pl.sc = U.lerp(1.25, 1.5, U.easeOut(k)); if (Math.random() < 0.5) FX.burst(pl.x, pl.y - 70 * pl.sc, 2, { colors: ['#9fd4ff', '#ffffff', '#ff7a7a'], speed: 140, life: 0.5, grav: 0 }); st.flash = Math.sin(k * 9) * 0.25 > 0 ? Math.sin(k * 9) * 0.25 : 0; });
     st.flash = 0; G.shake(8, 0.6); G.flash(0.25); Sound.play('boom');
-    pl.sc = 1.5; pl.grow();
+    pl.sc = 1.5; pl.grow(false);
     pl.forcePose = 'roar'; pl.setAnim('roar'); yield 0.8;
     yield* Scene.say('valera', 'Я стал огромным! Но, похоже, ненадолго. Вова, я иду!', pl);
     pl.forcePose = null; pl.setAnim('stand');
@@ -285,6 +286,8 @@ L6.Level = class {
   }
   bossDefeated() { this.playScene(L6.sceneFinale(this), () => { this.mode = 'done'; G.onLevelComplete(this); }); }
   update(dt) {
+    const hero = this.mode === 'boss' ? this.arena?.player : this.run?.player;
+    if (hero?.mushroomFX > 0) hero.mushroomFX = Math.max(0, hero.mushroomFX - dt);
     if (this.mode === 'scene') { Scene.tick(dt); if (this.updateScene) this.updateScene(dt); }
     else if (this.mode === 'run') { this.run.update(dt); FX.update(dt); G.updateBubbles(dt); }
     else if (this.mode === 'boss') { this.arena.update(dt); FX.update(dt); G.updateBubbles(dt); }

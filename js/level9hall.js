@@ -10,7 +10,7 @@
   // все враги Валеры по игре — на экранах груды, перечёркнуты
   // v3 (эскиз владельца 2026-10-24): на стене три телевизора — на них говорит Икс; ниже ряд из 7 колб с уменьшенными боссами
   const FLASKS = ['kesha', 'natasha', 'biker', 'vande', 'deniso', 'denisch'], FL_XS = [166, 224, 282, 446, 504, 562];     // посередине между колбами — стол с бумагой
-  const BOSSES = ['roach', 'vande', 'cmdr7', 'grab', 'kesha', 'leather', 'biker7', 'wiz', 'sanya', 'seller', 'cop', 'denisch', 'maxim', 'stas'];
+  const BOSSES = ['roach', 'vande', 'cmdr7', 'grab', 'kesha', 'leather', 'biker7', 'wiz', 'sanya', 'seller', 'cop', 'denisch', 'stas'];
   const has = (sh, fr) => { const d = L9D[sh]; return d && (!fr || (d.n || []).includes(fr)); };
   const SH = (c, sh, fr, x, y, h, o) => { if (!has(sh, fr)) return; const [, fh] = L9.size(sh, fr); S(c, sh, fr, x, y, h / fh, o); };
 
