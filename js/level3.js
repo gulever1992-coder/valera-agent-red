@@ -29,9 +29,23 @@ L3.drawCloud = function (c, cl, cx, cy) {
   c.restore();
 };
 L3.img = {};
+// Если даже повторная загрузка фона не удалась, восстановим его в игре,
+// не перезагружая уровень и не теряя прогресс игрока.
+const wallRetry = new Map();
+L3.ensureWall = function (key) {
+  const meta = window.WALLS3 && window.WALLS3[key];
+  if (!meta || L3.img[key]) return;
+  const now = Date.now(), state = wallRetry.get(key);
+  if (state && (state.pending || now < state.after)) return;
+  const next = { pending: true, after: 0 };
+  wallRetry.set(key, next);
+  G.loadImage(meta.img, true).then(img => {
+    if (img) L3.img[key] = img;
+  }).finally(() => { next.pending = false; next.after = Date.now() + 4000; });
+};
 L3.load = async function () {
   const W3 = window.WALLS3 || {};
-  await Promise.all(Object.keys(W3).map(async k => { L3.img[k] = await G.loadImage(W3[k].img); }));
+  await Promise.all(Object.keys(W3).map(async k => { L3.img[k] = await G.loadImage(W3[k].img, true); }));
   const extra = ['boss2_bg', 'boss_read2', 'boss_room', 'boss_read', 'comic1', 'comic2', 'comic3', 'comic4', 'comic5', 'comic6', 'comic7'];
   await Promise.all(extra.map(async k => { L3.img[k] = await G.loadImage('assets/' + k + '.jpg'); }));
   L3.img.p_roach = await G.loadImage('assets/spr/p_roach.png');
@@ -599,7 +613,7 @@ L3.Run = class {
       const sx0 = r.x0 - camX, sx1 = r.x1 - camX;
       if (sx1 < 0 || sx0 > VW) continue;
       const m = W3[r.key], img = L3.img[r.key];
-      if (!img) continue;
+      if (!m || !img) { L3.ensureWall(r.key); continue; }
       const hd = L3.GROUND / m.floor, wd = m.w / m.h * hd;
       // плитки фона начинаются от начала комнаты (мир), чтобы не «ездили» относительно мебели
       c.save(); c.beginPath(); c.rect(Math.max(0, sx0), 0, Math.min(VW, sx1) - Math.max(0, sx0), H); c.clip();
