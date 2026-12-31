@@ -3,6 +3,8 @@
 import os, json, time
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from no_passenger_assets import apply
+apply(ROOT)
 ok, saved = [], 0
 SKIPF = os.path.join(ROOT, 'tools', '.webp_skip.json')     # картинки, где webp не выигрывает: не пересоздаём каждый раз
 try: SKIP = json.load(open(SKIPF, encoding='utf-8'))

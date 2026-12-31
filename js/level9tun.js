@@ -63,7 +63,8 @@
       const back = I.held('throw'), fire = I.held('punch') || back;
       if (fire && P.fireT <= 0) {
         P.fireT = 0.1; P.fireA = 0.14; P.aim = back ? 'back' : I.held('up') ? 'up' : 'fwd'; Sound.play('shot'); lv.stats.shots++;
-        const k = sc(P.y), mz = P.MUZ[P.aim], mx = P.x + mz[0] * k, my = P.y - P.z - mz[1] * k;
+        const k=sc(P.y)*G.Rewards.size(),[dx,dy]=P.MUZ[P.aim],r=clamp(P.bank||0,-1,1)*.1;
+        const mx=P.x+(dx*Math.cos(r)+dy*Math.sin(r))*k, my=P.y-P.z-4+Math.sin(P.t*9)*1.5+(dx*Math.sin(r)-dy*Math.cos(r))*k;
         const a = back ? Math.PI : P.aim === 'up' ? -0.45 : 0;
         P.shots.push({ x: mx, y: my, vx: Math.cos(a) * 1100, vy: Math.sin(a) * 1100, t: 0, gy: P.y });
       }
@@ -75,7 +76,7 @@
       if (P.endT) { P.endT += dt; if (P.endT > 3.2) lv.next(); }
     },
     // ствол автомата Валеры для каждого прицела: [x, высота над низом капсулы] при масштабе 1
-    MUZ: { fwd: [70, 92], back: [-66, 92], up: [52, 112] },
+    MUZ: { fwd: [57, 97], back: [-57, 102], up: [45, 124] },
     spawn(what, o) {
       if (what === 'bar' || what === 'beam' || what === 'slime' || what === 'wreck') P.o.push({ type: 'obst', kind: o.kind || ({ bar: 'barrel', beam: 'beam', slime: 'slime', wreck: 'wreck' })[what], x: G.VW + 60, y: o.y, t: 0, hp: what === 'bar' ? 2 : 99 });
       else if (what === 'sleep') P.o.push({ type: 'sleep', kind: o.k, x: o.from > 0 ? G.VW + 60 : -160, y: o.y, ty: o.y, vx: o.from > 0 ? -rnd(170, 240) : rnd(150, 210), t: 0, hp: 99, cr: 0 });
@@ -191,7 +192,7 @@
       for (const f of P.fx) if (f.wreck) items.push([f.y, () => S(c, f.wreck, f.fr || 'run', f.x, f.y - Math.sin(f.t / f.life * Math.PI) * 30, sc(clamp(f.y, Y0, Y1)) * (f.sz || 1), { rot: f.t * f.rot, a: clamp((f.life - f.t) / 0.3, 0, 1) })]);
       items.sort((a, b) => a[0] - b[0]); for (const it of items) it[1]();
       for (const f of P.fx) if (!f.wreck) { const i = Math.min(f.fr.length - 1, f.t / f.life * f.fr.length | 0); S(c, f.sh, f.fr[i], f.x, f.y, f.s); }
-      for (const s of P.shots) S(c, 'fxL9', 'tracer', s.x, s.y, 0.4, { rot: Math.atan2(s.vy, s.vx) });
+      for (const s of P.shots) if(G.Rewards.enabled.wand) G.Rewards.bolt(c,s.x,s.y,Math.atan2(s.vy,s.vx)); else S(c, 'fxL9', 'tracer', s.x, s.y, 0.4, { rot: Math.atan2(s.vy, s.vx) });
       for (const e of P.eb) {
         if (e.bomb) { S(c, 'props8', 'shadow', e.tx, e.ty, 0.3, { a: 0.35 + 0.4 * Math.min(1, e.t / e.T) }); S(c, 'pick9', 'grenades', e.x, e.y, 0.3, { rot: e.t * 12 }); }
         else S(c, 'fxL9', 'fireball', e.x, e.y, 0.24, { rot: Math.atan2(e.vy, e.vx) });

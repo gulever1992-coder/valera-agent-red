@@ -68,7 +68,8 @@ V4.Player = class extends L7.Player {
   }
   fireRifle(run) {
     this.fireT = 0.14; this.fireA = 0.1; Sound.play('shot'); run.level.stats.shots = (run.level.stats.shots || 0) + 1;
-    const d = this.facing, mx = this.x + d * 40, my = this.y - 58; let hit = null, hx = mx + d * 640;
+    const d=this.facing, [sh,fr]=this.riflePose(true), tip=Spr.gunTip(sh,fr)||[40,-59];
+    const mx=this.x+d*tip[0], my=this.y+1+tip[1]; let hit = null, hx = mx + d * 640;
     for (const g of run.guards) { if (!g.alive || Math.abs(g.y - this.y) > 44) continue; const dx = (g.x - this.x) * d; if (dx < 0 || dx > 640 || run.wallBetween(this.x, g.x)) continue; if (!hit || dx < (hit.x - this.x) * d) hit = g; }
     if (hit) { hx = hit.x; hit.ko(); run.ko.add(hit.id); (run.killed || (run.killed = new Set())).add(hit.id); run.level.stats.kills++; run.world.addScore(300); FX.popText(hit.x, hit.y - 110, 'ВЫРУБЛЕН! +300', '#8cf08c'); G.shake(2, 0.1); if (run.D.onKO) run.D.onKO(run, hit); }
     (this.tr || (this.tr = [])).push({ x0: mx, x1: hx, y: my, t: 0 });
@@ -98,9 +99,9 @@ V4.Player = class extends L7.Player {
   }
   hasRifle() { const run = this.run; return !!(run && run.flags.rifle && L9.img && L9.img.vAim9 && L9.img.vRun9); }
   // после главаря Валера НИКОГДА не выпускает автомат: все позы — кадры ур.9 (стойка, бег, лестница, прыжок, приклад, ранение, лазанье)
-  riflePose() {
+  riflePose(sample=false) {
     const a = this.anim, t = this.animT, mx = this.x - (this.rpx == null ? this.x : this.rpx), my = this.y - (this.rpy == null ? this.y : this.rpy);
-    this.rpx = this.x; this.rpy = this.y; if (Math.abs(my) > 0.05) this.rdy = my;
+    if(!sample){this.rpx=this.x; this.rpy=this.y; if(Math.abs(my)>0.05)this.rdy=my;}
     const moving = Math.abs(mx) > 0.15 || Math.abs(this.vx) > 8, fire = this.fireA > 0;
     if (this.pickT > 0) return ['vAim9', 'crouch'];
     if (/^(climb|hang)/.test(a)) return ['vClimb9', 'c' + ((t * 8 | 0) % 4)];
@@ -120,10 +121,12 @@ V4.Player = class extends L7.Player {
     if (!this.hasRifle()) { Spr.drawAnim(c, this.animSet, 'crouch', this.animT, x, y, this.facing, { scale: Spr.valeraPose ? 1 : 0.84 }); return true; }   // нагнулся за автоматом
     if (this.inv > 0 && (performance.now() / 62 | 0) % 2) return true;
     if (G.Impatient.draw(c, this, x, y + 1, this.facing, sc)) return true;
+    G.Rewards.draw(c,this,x,y);
     const [sh, fr] = this.riflePose();
     L9.spr(c, sh, fr, x, y + 1, sc, { flip: this.facing < 0 });
     for (const t of this.tr || []) { const cx = (t.x0 + t.x1) / 2 - camX; L9.spr(c, 'fxL9', 'tracer', cx, t.y - (camY || 0), Math.abs(t.x1 - t.x0) / 94, { sy: 0.4, a: 1 - t.t / 0.08 }); }
-    if (this.fireA > 0.05) L9.spr(c, 'fxL9', 'muzzle', x + this.facing * 42 * sc, y - (fr === 'crouchFire' ? 38 : 58) * sc, 0.5 * sc, { flip: this.facing < 0 });
+    const tip=Spr.gunTip(sh,fr,sc);
+    if (tip && this.fireA > 0.05) L9.spr(c, 'fxL9', 'muzzle', x + this.facing * tip[0], y + 1 + tip[1], 0.5 * sc, { flip: this.facing < 0 });
     return true;
   }
 };

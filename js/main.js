@@ -429,15 +429,15 @@ function drawTitle(c) {
   const items = menuItems().map(m => m[0]);
   const tch = G.Touch && G.Touch.on;     // на телефоне пункты крупнее — по ним тычут пальцем
   items.forEach((s, i) => {
-    const { x,y,w,h } = titleSlot(i,tch), sel = App.menu === i, shop = s === 'МАГАЗИН';
+    const { x,y,w,h } = titleSlot(i,tch), sel = App.menu === i;
     if (tch) {
       Art.R(c,x,y,w,h,'#080d14');
-      Art.R(c,x+1,y+1,w-2,h-2,shop ? '#184139' : '#242d39');
-      Art.R(c,x+1,y+1,w-2,2,shop ? '#87edbe' : i ? '#536475' : '#f06a14');
-      G.text(s,x+w/2,y+20,{ align:'center', size:12, color:shop ? '#87edbe' : i ? '#e8e0c8' : '#ffd84a' });
+      Art.R(c,x+1,y+1,w-2,h-2,'#242d39');
+      Art.R(c,x+1,y+1,w-2,2,i ? '#536475' : '#f06a14');
+      G.text(s,x+w/2,y+20,{ align:'center', size:12, color:i ? '#e8e0c8' : '#ffd84a' });
     } else {
       if (sel) { Art.R(c,x,y,w,h,'rgba(240,106,20,0.32)'); G.text('>',x+13+Math.sin(G.t*8)*2,y+7,{color:'#ffd84a'}); }
-      G.text(s,W/2,y+7,{align:'center',size:10,color:sel ? '#fff' : shop ? '#87edbe' : '#bdc7cf'});
+      G.text(s,W/2,y+7,{align:'center',size:10,color:sel ? '#fff' : '#bdc7cf'});
     }
   });
   let best = null;
@@ -472,9 +472,15 @@ function drawDifficulty(c) {
   if ((G.t * 2 | 0) % 2) G.text('ENTER — играть     ESC — назад', W / 2, H - 22, { align: 'center', color: '#e8e0c8' });
 }
 
-// обложки уровней 182x150: assets/covers/covN.jpg (кадры из самой игры, сборка py tools/build_covers.py)
+// Превью из игровых кадров. Запрашиваем картинку при первом показе открытой карточки.
 const COVERS = {};
-for (let n = 1; n <= 10; n++) G.loadImage('assets/covers/cov' + n + '.jpg').then(im => { if (im) COVERS[n] = im; });
+function drawCover(c,id,x,y,w,h) {
+  if (!(id in COVERS)) {
+    COVERS[id]=null;
+    G.loadImage('assets/covers/flow'+id+'.png').then(im=>{COVERS[id]=im;});
+  }
+  if(COVERS[id])c.drawImage(COVERS[id],x,y,w,h);
+}
 
 function drawLevels(c) {
   if (G.img.street) c.drawImage(G.img.street, 0, 0, W, H);
@@ -492,19 +498,9 @@ function drawLevels(c) {
     Art.R(c, x, y, cw, ch, 'rgba(20,22,26,0.95)');
     const px = x + 6, py = y + 6, pw = cw - 12, ph = 150;
     c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip();
-    if (COVERS[L.id]) c.drawImage(COVERS[L.id], px, py, pw, ph);
-    else if (L.id === 1 && G.bg.hall) { c.drawImage(G.bg.hall, 200, 0, 880, 720, px, py, pw, ph); Spr.draw(c, 'sub', 0, px + pw / 2 + 10, py + 120, 1, { scale: 0.35 }); }
-    else if (L.id === 2 && L2.img.sky) { c.drawImage(L2.img.sky, 0, 0, 900, 720, px, py, pw * 1.3, ph * 1.3); if (L2.img.b_shop) c.drawImage(L2.img.b_shop, px + 10, py + 10, pw - 20, (pw - 20) * 0.99); }
-    else if (L.id === 4 && L4.img.l4_sq) { const im = L4.img.l4_sq, sh = im.width * ph / pw; c.drawImage(im, 0, (im.height - sh) * 0.6, im.width, sh, px, py, pw, ph); }
-    else if (L.id === 5 && L5.img.l5_card) c.drawImage(L5.img.l5_card, 200, 0, 880, 720, px, py, pw, ph);
-    else if (L.id === 7 && L7.img.card) c.drawImage(L7.img.card, 200, 0, 880, 720, px, py, pw, ph);
-    else if (L.id === 7 && L7.img.plaza) c.drawImage(L7.img.plaza, 200, 0, 880, 720, px, py, pw, ph);
-    else if (L.id === 6 && L6.img.card) c.drawImage(L6.img.card, 200, 0, 880, 720, px, py, pw, ph);
-    else if (L.id === 8 && L8.card) c.drawImage(L8.card, 200, 0, 880, 720, px, py, pw, ph);
-    else if (L.id === 3 && L3.img.comic4) c.drawImage(L3.img.comic4, 200, 0, 880, 720, px, py, pw, ph);
-    else { c.fillStyle = '#0c0d10'; c.fillRect(px, py, pw, ph); G.text('?', px + pw / 2, py + 55, { align: 'center', size: 32, color: '#3a3f45' }); }
+    c.fillStyle = '#000'; c.fillRect(px, py, pw, ph);
+    if (!locked) drawCover(c,L.id,px,py,pw,ph);
     if (locked) {
-      c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(px, py, pw, ph);
       // замок
       const lx = px + pw / 2, ly = py + ph / 2;
       c.strokeStyle = '#c8a020'; c.lineWidth = 4; c.beginPath(); c.arc(lx, ly - 8, 11, Math.PI, 0); c.stroke();
@@ -512,6 +508,7 @@ function drawLevels(c) {
     }
     c.restore();
     G.text('УРОВЕНЬ ' + L.id, x + cw / 2, y + 164, { align: 'center', color: locked ? '#6a6e74' : '#ffd84a' });
+    if (locked) return;
     G.text(L.name, x + cw / 2, y + 180, { align: 'center', size: L.name.length > 10 ? 12 : 16, color: locked ? '#6a6e74' : '#f4f0e4', outline: true });
     const subL = G.wrap(L.sub, cw - 14, 8).slice(0, 2), sy = y + 202 + (subL.length - 1) * 11 + 20;   // звёзды сразу под подзаголовком
     subL.forEach((ln, k) => G.text(ln, x + cw / 2, y + 202 + k * 11, { align: 'center', color: '#9aa4ae' }));

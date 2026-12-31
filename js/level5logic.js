@@ -239,16 +239,17 @@ L5.Level = class {
     this.aim += U.clamp(aDiff(want, this.aim), -9 * dt, 9 * dt);
     this.tgt = tgt; this.fireT -= dt; this.gasCd = Math.max(0, this.gasCd - dt);
     this.ammo = Math.min(150, this.ammo + dt * 1.2);
-    const firing = (this.mode === 'drive' || this.mode === 'race') && I.held('punch') && this.ammo >= 1;
+    const firing = (this.mode === 'drive' || this.mode === 'race') && I.held('punch') && (G.Rewards.enabled.wand || this.ammo >= 1);
     this.firing = firing;
     if (firing && this.fireT <= 0) {
-      this.fireT = 0.13; this.ammo -= 1; this.shotN++;
-      const ca = Math.cos(this.aim), sa = Math.sin(this.aim), px = pl.x - Math.cos(pl.ang) * 16, py = pl.y - Math.sin(pl.ang) * 16, a = this.aim + U.rand(-0.04, 0.04);
-      this.bullets.push({ x: px + ca * 34, y: py + sa * 34, vx: Math.cos(a) * 600 + pl.vx * 0.3, vy: Math.sin(a) * 600 + pl.vy * 0.3, t: 0 });
-      L5.fx('muzzle', px + ca * 40, py + sa * 40, { dur: 0.07, rot: this.aim, sc: 0.8 });
+      this.fireT = 0.13; if (!G.Rewards.enabled.wand) this.ammo -= 1; this.shotN++;
+      const ca = Math.cos(this.aim), sa = Math.sin(this.aim), px = pl.x - Math.cos(pl.ang) * 14, py = pl.y - Math.sin(pl.ang) * 14, a = this.aim + U.rand(-0.04, 0.04);
+      const tip = Spr.size('l5cars',11)[0] - 6 - Math.sin(G.t * 60) * 1.6;
+      this.bullets.push({ x: px + ca * tip, y: py + sa * tip, vx: Math.cos(a) * 600 + pl.vx * 0.3, vy: Math.sin(a) * 600 + pl.vy * 0.3, t: 0 });
+      L5.fx('muzzle', px + ca * tip, py + sa * tip, { dur: 0.07, rot: this.aim, sc: 0.8 });
       if (this.shotN % 3 === 0) Sound.play('zap');
     }
-    if (I.pressed('punch') && this.ammo < 1 && (this.mode === 'drive' || this.mode === 'race')) Sound.play('warn');
+    if (I.pressed('punch') && !G.Rewards.enabled.wand && this.ammo < 1 && (this.mode === 'drive' || this.mode === 'race')) Sound.play('warn');
   }
   updateBullets(dt) {
     const wd = L5.world;

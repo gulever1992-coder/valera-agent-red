@@ -239,6 +239,7 @@ Game.Player = class {
     this.x = U.clamp(this.x, 10, world.w - 10);
     this.moveY(dt, world);
 
+    G.Rewards.update(this,world,dt,ctl,I);
     if (this.customAttack) this.attackUpdate(dt, world, ctl, I);
     else {
     // ---- удар ----
@@ -376,6 +377,7 @@ Game.Player = class {
     if (this.inv > 0 && !this.dead && ((this.inv * 16) | 0) % 2 === 0) return;
     if (G.Impatient.draw(c, this, this.x - camX, this.y - camY, this.facing)) return;
     Spr.drawAnim(c, this.animSet || 'valera', this.anim, this.animT, this.x - camX, this.y - camY, this.facing, this.drawOpts ? this.drawOpts() : {});
+    G.Rewards.draw(c,this,this.x-camX,this.y-camY);
   }
 };
 

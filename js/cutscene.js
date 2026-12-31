@@ -99,6 +99,7 @@ G.drawPortrait = function (c, who, x, y, talking) {
   const bob = talking ? Math.round(Math.abs(Math.sin(G.t * 14)) * 1) : 0;
   c.save(); c.beginPath(); c.rect(x, y, 64, 64); c.clip();
   {
+    G.Extras?.dialogue(who);
     const p = G.portraits && G.portraits[who];
     if (p) c.drawImage(p, x, y - bob, 64, 64);
   }

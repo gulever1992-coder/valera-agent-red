@@ -156,7 +156,7 @@ L5.R.world = function (lv, c) {
     c.restore();
   }
   if (L5.has('l5dec')) {
-    for (const b of lv.bullets) Spr.drawC(c, 'l5dec', 19, b.x, b.y, Math.atan2(b.vy, b.vx), 0.9);
+    for (const b of lv.bullets) if(G.Rewards.enabled.wand) G.Rewards.bolt(c,b.x,b.y,Math.atan2(b.vy,b.vx)); else Spr.drawC(c, 'l5dec', 19, b.x, b.y, Math.atan2(b.vy, b.vx), 0.9);
     for (const b of lv.ebullets) Spr.drawC(c, 'l5dec', 21, b.x, b.y, Math.atan2(b.vy, b.vx), 0.8);
   }
   L5.R.drawFx(c); FX.draw(c);
@@ -201,5 +201,7 @@ L5.R.vova = function (lv, c) {
   const pl = lv.pl, f = Spr.frame('l5cars', 11); if (!f) return;
   const fw = f[2] / 2, px = pl.x - Math.cos(pl.ang) * 14, py = pl.y - Math.sin(pl.ang) * 14, ca = Math.cos(lv.aim), sa = Math.sin(lv.aim);
   const rec = lv.firing ? Math.sin(G.t * 60) * 1.6 : 0;
+
   Spr.drawC(c, 'l5cars', 11, px + ca * (fw / 2 - 6 - rec), py + sa * (fw / 2 - 6 - rec), lv.aim, 1);
+  if (G.Rewards.enabled.wand) G.Rewards.stick(c,px+ca*20,py+sa*20,1,1,lv.aim);
 };

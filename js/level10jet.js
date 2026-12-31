@@ -55,7 +55,8 @@
       if (Math.hypot(P.vx, P.vy) < 14) P.still += dt; else P.still = Math.max(0, P.still - dt * 2);
       if (P.still > 1.5 && !P.warnS && B.hp > 0) { P.warnS = 1; lv.say('НЕ ЗАВИСАЙ!', 1.5); B.setPose('roar', 0.8); Sound.play('warn', 0.5); } else if (P.still < 0.5) P.warnS = 0;
       if (P.still > 3 && B.hp > 0) { P.still = 0; P.warnS = 0; P.eat = { t: 0, x0: P.x, y0: P.y, text: 'ЗАВИС — И СЕМЁН ЕГО СЪЕЛ' }; Sound.play('rope'); B.setPose('roar', 2); return; }
-      if (I.held('punch') && P.fireT <= 0) { P.fireT = 0.12; P.fireA = 0.08; lv.stats.shots++; for (const oy of [-11, 2]) P.bul.push({ x: P.x + 24, y: P.y + oy, vx: 640, vy: 0, dmg: 1 }); Sound.play('shot', 0.35); }
+      if (I.held('punch') && P.fireT <= 0) { P.fireT = 0.12; P.fireA = 0.08; P.gunFrame=(P.t*20|0)%2; lv.stats.shots++; const fire1=(P.t*20|0)%2, tip=fire1?[81,-17]:[166,-46];
+        for(const [dx,dy,k] of [[8,-14,.22],[12,8,.25]])P.bul.push({x:P.x+.6*(dx+tip[0]*k/2)*Spr.tipScaleX(),y:P.y+.6*(dy+tip[1]*k/2),vx:640,vy:0,dmg:1}); Sound.play('shot', 0.35); }
       // ---- время / победа
       if (B.hp > 0 && B.segT > B.segLimit) { P.eat = { t: 0, x0: P.x, y0: P.y, text: 'НЕ УСПЕЛ — СЕМЁН СЪЕЛ ВАЛЕРУ' }; return; }
       if (B.hp <= 0) { P.winT = (P.winT || 0) + dt; B.setPose('roar', 1); if (P.winT > 1.2) lv.next(); }
@@ -128,7 +129,7 @@
       if (P.tent && !B.rig) P.drawTent(c, P.tent);
       for (const f of P.foes) f.draw(c);
       for (const e of P.ebul) e.draw ? e.draw(c, e) : (c.fillStyle = '#f80', c.fillRect(e.x - 3, e.y - 3, 6, 6));
-      for (const b of P.bul) { if (L10.has('fx10')) S(c, 'fx10', 'ball', b.x, b.y, 0.08, { add: 1 }); else S(c, 'fxL9', 'plasma', b.x, b.y, 0.3); }
+      for (const b of P.bul) { if(G.Rewards.enabled.wand) G.Rewards.bolt(c,b.x,b.y,0); else if (L10.has('fx10')) S(c, 'fx10', 'ball', b.x, b.y, 0.08, { add: 1 }); else S(c, 'fxL9', 'plasma', b.x, b.y, 0.3); }
       for (const f of P.fx) { if (f.k === 'flash' && L10.has('fx10')) S(c, 'fx10', 'flash', f.x, f.y, 0.12, { add: 1 }); else if (L10.has('fx10')) S(c, 'fx10', 'lhit', f.x, f.y, f.k === 'hit' ? 0.07 : 0.1, { add: 1 })     /* попадание — вспышка удара, а не брызги воды (владелец) */; }
       P.drawValera(c);
       P.W.draw(c);
@@ -145,7 +146,7 @@
       if (P.eat && P.eat.t > 1.0) return;
       if (P.inv > 0 && !P.grab && !P.eat && (P.t * 16 | 0) % 2) return;
       const fr = P.grab || P.eat ? 'grab' : P.hurtT > 0 ? 'hurt' : P.vy < -60 ? 'up' : P.vy > 60 ? 'down' : P.fireA > 0 ? ((P.t * 8 | 0) % 2 ? 'fire' : 'fire2') : ((P.t * 8 | 0) % 2 ? 'hover' : 'hover2');
-      const can = L10.has('can10') && !P.grab && !P.eat && P.hurtT <= 0, cf = P.fireA > 0 ? ((P.t * 20 | 0) % 2 ? 'fire0' : 'fire1') : 'idle';
+      const can = L10.has('can10') && !P.grab && !P.eat && P.hurtT <= 0, cf = P.fireA > 0 ? (P.gunFrame ? 'fire1' : 'fire0') : 'idle';
       const k = P.eat ? L10.lerp(0.6, 0.18, clamp(P.eat.t / 0.9, 0, 1)) : 0.6;     // владелец: Валера намного меньше Семёна, а в пасть летит как муха
       if (can) S(c, 'can10', cf, P.x + 8 * k, P.y - 14 * k, 0.22 * k);     // дальний плазмоган на ранце
       if (L10.has('vJet10')) S(c, 'vJet10', fr, P.x, P.y, 0.5 * k); else S(c, 'vJump9_plasma', 'rise', P.x, P.y + 40 * k, k);

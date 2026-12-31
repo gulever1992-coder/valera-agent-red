@@ -21,7 +21,7 @@
         P.t += dt; P.W.update(dt, s.storm || 1); P.flash = Math.max(0, P.flash - dt * 2.2); P.shake = Math.max(0, P.shake - dt * 6);
         if (s.up) s.up(P.st, P.t, dt, P);
         for (const f of P.fx) { f.t += dt; if (f.vx != null) { f.x += f.vx * dt; f.vy += (f.g ?? 600) * dt; f.y += f.vy * dt; } } P.fx = P.fx.filter(f => f.t < f.life);
-        if (s.lines) for (const L of s.lines) if (P.t >= L[0] && !L.shown) { L.shown = 1; P.sub = { who: L[1], text: L[2], t: 0, d: L[3] || 3.2, at: L[4] }; Sound.play('blip', WHO[L[1]] ? WHO[L[1]].voice : 90); }
+        if (s.lines) for (const L of s.lines) if (P.t >= L[0] && !L.shown) { L.shown = 1; G.Extras?.dialogue(L[1]); P.sub = { who: L[1], text: L[2], t: 0, d: L[3] || 3.2, at: L[4] }; Sound.play('blip', WHO[L[1]] ? WHO[L[1]].voice : 90); }
         if (P.sub) { P.sub.t += dt; if (P.sub.t > P.sub.d) P.sub = null; }
         if (s.sfx) for (const q of s.sfx) if (P.t >= q[0] && !q.done) { q.done = 1; Sound.play(q[1], q[2] ?? 1); if (q[3]) G.shake(q[3], q[4] || 0.4); if (q[5]) P.flash = q[5]; }
         if (P.t >= s.d) { P.i++; P.sub = null; for (const L of (shots[P.i] || {}).lines || []) L.shown = 0; for (const q of (shots[P.i] || {}).sfx || []) q.done = 0; P.enter(); }
@@ -217,6 +217,7 @@
   const sadGtr = (st, t) => { const b = (t / 0.9) | 0; if (b !== st.gb) { st.gb = b; Sound.play('blip', [150, 120, 135, 100][b % 4]); } };     // грустная медленная мелодия Басова
   const glade = (c, t, o = {}) => { const [vx, vy] = GL.vova, [bx, by] = GL.rock;
     MI(c, 'vova' + (o.vf ?? (fr(t, 0.7, 6) === 5 ? 1 : 2)), vx, vy, 135); roachOn(c, t, vx, vy - 126);
+    if (!o.noBasov) G.Extras?.meet('БАСОВ');
     if (!o.noBasov) MI(c, 'bs' + (o.bf ?? fr(t, 2.2, 4)), bx, by + 2, 104); };     /* Басов (лист bs, лицом влево): bf — кадр, иначе грустная мелодия 0..3 */
   const shock = (c, x, y, t, t0) => { const k = t - t0; if (k < 0 || k > 2.2) return; const r = k * 260, a = clamp(1 - k / 2.2, 0, 1); c.save(); c.beginPath(); c.rect(0, 150, 640, 260); c.clip(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,200,140,${a * 0.8})`; c.shadowBlur = 12; c.shadowColor = 'rgba(255,170,80,0.9)'; c.lineWidth = 8 + k * 10; c.beginPath(); c.ellipse(x, y, r, r * 0.12, 0, 0, Math.PI * 2); c.stroke(); c.restore(); };
   L10.PARTS.nuke = L10.Cine('nuke', [

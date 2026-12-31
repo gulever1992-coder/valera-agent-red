@@ -359,6 +359,7 @@
     // руки «у зрителя» (флаг анимации front): части с ролью arm рисуются отдельным проходом поверх плотов
     armsFront() { const c = this.D.clips[this.pose]; return !!(c && c.f && c.f.front); }
     draw(c, o = {}) {
+      G.Extras?.meet('ГИГАНТ-СЕМЁН');
       if (o.arms === 'only') return this.render(c, p => p.tag === 'arm');
       this.render(c, o.arms === 'skip' ? p => p.tag !== 'arm' : null);
       c.save(); c.globalCompositeOperation = 'lighter';

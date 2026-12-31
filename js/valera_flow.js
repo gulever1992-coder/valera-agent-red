@@ -115,16 +115,35 @@ Spr.installValera = () => {
   series('vJetUp10','JT9 JT10 JT11 JT12 JT13 JT14 JT15 JT16');
   series('vDive10','OC6 OC1 OC2 OC3 OC7 OC5 OC8 OC8',1,true);
   series('vSea10','OC1 OC3 OC9 OC10 RP1 RP7 S14 FN1',2.38);
-  // Flash follows the visible muzzle. Bullet origins and collision tests stay in the level.
-  Spr.valeraMuzzle = (sh,i) => {
-    const f = frames[poses[sh]?.ids[i]];
-    if (!f || f.length < 10) return null;
-    return [(f[8]-f[4])/2,(f[9]-f[5])/2];
-  };
+
+  frames.DN2[8]=60;frames.DN2[9]=99;frames.DN3[8]=72;frames.DN3[9]=129;frames.DN4[8]=65;frames.DN4[9]=101;
+  // Local muzzle in the same coordinate space as valeraPose, including recoil and growth.
+  // Actors are aspect-corrected on fitted phone stages. Projectiles use world coordinates.
+  Spr.tipScaleX=()=>G.wide?.mode==="fit" ? 640/WIDE : 1;
+  Spr.valeraMuzzle = (sh,i,s=1) => {
+    const group=poses[sh],id=group?.ids[i],f=frames[id]
+    if(!f||f.length<10)return null
+    const k=s*group.scale*G.Rewards.size()/2
+    const recoil=sh.startsWith('vAim9')&&(i===1||i===6)&&id===group.ids[i-1]
+    return [((f[8]-f[4])*k-(recoil?2:0))*(sh.startsWith("v")&&[9,10].includes(typeof App==="undefined"?0:App.level?.id)?Spr.tipScaleX():1),(f[9]-f[5])*k]
+  }
+  Spr.gunTip=(sh,fr,s=1)=>Spr.valeraMuzzle(sh,L9.N[sh]?.[fr]??window.L9D?.[sh]?.n?.indexOf(fr),s)
+  Spr.blasterTip=(player,ai)=>{
+    const moving=player.onGround&&Math.abs(player.vx)>20,air=!player.onGround
+    const pose=ai>=0?(moving?['aimUW','aimDW'][ai]:['aimU','aimD','aimJU','aimJD'][ai]):player.crouch?'crouch':air?'jump':moving?'run':'shoot'
+    const anim=Spr.ANIM[player.animSet]?.[pose]
+    if(!anim)return null
+    const [,id]=Spr.frameOf(anim,pose===player.anim?player.animT:0)
+    const f=frames[id];if(!f)return null
+    const n=Number(id.slice(2)),green=player.green
+    const vertical=[9,11,13,14,15,16].includes(n)
+    const row=vertical?8:ai>=0?(green?66:55):n===4?76:n===2?87:89
+    return [(f[2]-f[4]-(vertical?12:green?4:2))*G.Rewards.size()*Spr.tipScaleX()/2,(f[5]-row)*G.Rewards.size()/2]
+  }
   Spr.valeraPose = (c,sh,i,x,y,s,o={}) => {
     const group = poses[sh], id = group && group.ids[i], f = frames[id];
     if (!f || !Spr.sheets[sheet]?.img) return false;
-    const k = s * group.scale / 2;
+    const k = s * group.scale * G.Rewards.size() / 2;
     c.save();
     const recoil = sh.startsWith('vAim9') && (i===1 || i===6) && id===group.ids[i-1];
     c.translate(x+(recoil ? (o.flip ? 2 : -2) : 0),y);
@@ -136,6 +155,7 @@ Spr.installValera = () => {
     const ax = group.center ? f[2]/2 : f[4], ay = group.center ? f[3]/2 : f[5];
     const pivot = sh === 'val8' && i === 6 ? window.L8D.val8.f[6][3]/(2*group.scale) + f[3]/2 : ay;
     c.drawImage(Spr.sheets[sheet].img,...f.slice(0,4),-ax*k,-pivot*k,f[2]*k,f[3]*k);
+    if (G.Rewards.enabled.wand && !o.rot) G.Rewards.stick(c,(f[2]*.62-ax)*k,(f[3]*.55-pivot)*k,1,Math.min(1.4,2*k));
     c.restore();
     return true;
   };

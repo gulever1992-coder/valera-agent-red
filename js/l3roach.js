@@ -70,6 +70,7 @@
       return (this.cache[id] = c);
     }
     draw(c, x, y) {
+      G.Extras?.meet('ЦАРЬ-ТАРАКАН');
       if (x != null) this.place(x, y);
       const im = this.comp(this.ok(this.key) ? this.key : 'base') || this.comp('base'); if (!im) return;
       // плавная смена кадра: старый кадр под новым, новый проявляется за ~0.1 с

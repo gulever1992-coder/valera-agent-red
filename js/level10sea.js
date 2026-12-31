@@ -133,10 +133,18 @@
       else if (I.pressed('punch') && !P.onG) lv.say('СТРЕЛЯТЬ — ТОЛЬКО С ПЛОТА', 1);
     },
     shk(a, t) { G.shake(a * 0.35, t * 0.6); },     // владелец: экран трясся слишком сильно
+    gunPose(){let sh = 'vAim9_rocket', fr = { diag: 'diag', up: 'up', ddiag: 'down', down: 'down' }[P.aim] || (P.fireA > 0 ? 'fire' : 'stand');
+      if (P.st === 'run') {
+        const aim = ['up','diag'].includes(P.aim) ? 'u' : ['down','ddiag'].includes(P.aim) ? 'd' : '';
+        sh = aim ? 'vRunUD9_rocket' : 'vRun9_rocket';
+        fr = (aim || 'r') + ((P.t * 10 | 0) % (aim ? 4 : 8));
+      }
+      if (P.st === 'jump') { sh = 'vJump9_rocket'; fr = P.vy < -200 ? 'rise' : ['flip1', 'flip2', 'flip3'][(P.t * 9 | 0) % 3]; }
+return [sh,fr]},
     fire(lv) {
       P.fireT = AT().fireCd ?? 0.3;     /* владелец: не пулемёт */ P.fireA = 0.08; lv.stats.shots++;     // очередь: пуля за пулей, патроны бесконечные
       const AIM = { up: [-Math.PI / 2, 46, 84], diag: [-Math.PI / 4, 30, 76], fwd: [0, 49, 54], ddiag: [Math.PI / 4, 57, 54], down: [Math.PI / 2, 54, 60] }[P.aim] || [0, 49, 54];     // вылет — конец трубы РПГ в кадре
-      const WYb = P.WY + 6, a = AIM[0], d = P.dir, v = AT().bulV ?? 620, mx = P.x + d * AIM[1] * P.K, my = P.y - AIM[2] * P.K;
+      const WYb = P.WY + 6, a = AIM[0], d = P.dir, v = AT().bulV ?? 620, tip=Spr.gunTip(...P.gunPose(),P.K), mx=P.x+d*(tip?tip[0]:AIM[1]*P.K), my=P.y+(tip?1+tip[1]:-AIM[2]*P.K);
       // мягкое наведение: ближайшая по углу цель в секторе ±0.8 рад от направления ствола (шары, миньоны, станции, Семён) — пули летят туда, куда видно
       let wa = d > 0 ? a : Math.PI - a, best = null, bd = AT().aimCone ?? 0.45; const B = P.B, R = P.R, T = [];
       for (const f of P.foes) if (!f.dead) { const bx = f.box(); T.push([bx[0] + bx[2] / 2, bx[1] + bx[3] / 2, 0.7]); }
@@ -457,7 +465,7 @@
           for (const m of P.miss) { const r = Math.atan2(m.vy, m.vx); S(c, 'sub10', 'missile', m.x, m.y, 0.15, { rot: r + Math.PI / 2 }); S(c, 'fx10', 'flash', m.x - Math.cos(r) * 14, m.y - Math.sin(r) * 14, 0.08, { add: 1 }); }
           if (P.stunT > 0 && P.B.hp > 0) { const e = R.P('e'), e2 = R.P('e2'), cx = (e[0] + e2[0]) / 2, cy = Math.min(e[1], e2[1]) - 30; for (let i = 0; i < 4; i++) { const a = P.t * 4 + i * Math.PI / 2; S9(c, 'fxL9', 'spark', cx + Math.cos(a) * 34, cy + Math.sin(a) * 9, 0.4, { add: 1 }); } }     // звёзды над оглушённым
           for (const b of P.balls) { const k = 0.32 + Math.sin(b.t * 9) * 0.04, end = !b.ref && b.t > AT().ballLife - 1.5 && (b.t * 10 | 0) % 2; if (b.ref) S(c, 'fx10', 'flash', b.x - b.vx * 0.03, b.y - b.vy * 0.03, 0.18, { add: 1 }); if (!end) S(c, 'fx10', 'ball', b.x, b.y, b.ref ? k * 1.2 : k, { add: 1, rot: b.t * 3 }); }
-          for (const b of P.bul) { const r = Math.atan2(b.vy, b.vx); S(c, 'fx10', 'tracer', b.x - Math.cos(r) * 10, b.y - Math.sin(r) * 10, 0.42, { rot: r, add: 1 }); S(c, 'fx10', 'tracer', b.x - Math.cos(r) * 6, b.y - Math.sin(r) * 6, 0.3, { rot: r, add: 1 }); S(c, 'fx10', 'flash', b.x, b.y, 0.1, { add: 1 }); }     // трассер: огненный след + яркая головка
+          for (const b of P.bul) { const r = Math.atan2(b.vy, b.vx); if(G.Rewards.enabled.wand) { G.Rewards.bolt(c,b.x,b.y,r); continue; } S(c, 'fx10', 'tracer', b.x - Math.cos(r) * 10, b.y - Math.sin(r) * 10, 0.42, { rot: r, add: 1 }); S(c, 'fx10', 'tracer', b.x - Math.cos(r) * 6, b.y - Math.sin(r) * 6, 0.3, { rot: r, add: 1 }); S(c, 'fx10', 'flash', b.x, b.y, 0.1, { add: 1 }); }     // трассер: огненный след + яркая головка
           for (const a of P.atks) if (a.k === 'gun' && a.warn && R.gunT) { const m = R.P('mg'); c.save(); c.globalAlpha = 0.55 + 0.35 * Math.sin(P.t * 40); c.strokeStyle = '#ff2a1a'; c.lineWidth = 2; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(m[0], m[1]); c.lineTo(R.gunT[0], R.gunT[1]); c.stroke(); c.restore(); }     // красный прицел перед очередью
           for (const e of P.ebul) if (e.gun) { const r = Math.atan2(e.vy, e.vx); S(c, 'fx10', 'tracer', e.x - Math.cos(r) * 8, e.y - Math.sin(r) * 8, 0.36, { rot: r, add: 1 }); } else if (e.draw) e.draw(c, e);
           break;
@@ -482,13 +490,7 @@
       if (P.surfT > 0) { S(c, 'vDive10', 'up1', P.x, WY + 8 * P.K, DK * P.K, { flip: fl }); return; }     // вынырнул — хватает воздух
       if (P.swim) { S(c, 'vSea10', ((P.t * 3) | 0) % 2 ? 'swim0' : 'swim1', P.x, WY + 18 * P.K, 0.42 * P.K, { flip: fl }); return; }
       // владелец: гранатомёт всегда один и тот же — РПГ из листов ур.9 во всех позах (раньше стоя был другой, барабанный vAim10)
-      let sh = 'vAim9_rocket', fr = { diag: 'diag', up: 'up', ddiag: 'down', down: 'down' }[P.aim] || (P.fireA > 0 ? 'fire' : 'stand');
-      if (P.st === 'run') {
-        const aim = ['up','diag'].includes(P.aim) ? 'u' : ['down','ddiag'].includes(P.aim) ? 'd' : '';
-        sh = aim ? 'vRunUD9_rocket' : 'vRun9_rocket';
-        fr = (aim || 'r') + ((P.t * 10 | 0) % (aim ? 4 : 8));
-      }
-      if (P.st === 'jump') { sh = 'vJump9_rocket'; fr = P.vy < -200 ? 'rise' : ['flip1', 'flip2', 'flip3'][(P.t * 9 | 0) % 3]; }
+      let [sh,fr]=P.gunPose();
       if (!P.gun) { sh = sh.replace('_rocket', '').replace('vRunUD9', 'vRun9'); if (sh === 'vRun9' && fr[0] !== 'r') fr = 'r' + ((P.t * 12 | 0) % 8); if (sh === 'vAim9') fr = 'stand'; }
       if ((P.wpn === 'racket' || !P.gun) && L10.img.mid_ri0) {     // ракетка в руке, гранатомёт за спиной (лист fin2/src/rkS*.jpg)
         const T0 = AT().swingT ?? 0.34; let n;

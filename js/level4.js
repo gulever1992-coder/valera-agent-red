@@ -143,13 +143,13 @@ L4.Player = class extends L3.Player {
       if (this.ammo3.seed <= 0) { this.weapon = 'swatter'; return; }
       this.aimP = ctlA && I.held('up') && !this.crouch && (I.held('punch') || this.shootT > 0) ? (I.held('left') || I.held('right') ? 1 : 0) : -1;
       if (ctlA && I.held('punch') && this.fireT <= 0) {
-        this.fireT = this.green ? 0.22 : 0.2; this.ammo3.seed--; this.shootT = 0.2;
-        const up = I.held('up'), diag = I.held('left') || I.held('right'), base = up ? (diag ? -0.8 : -1.45) : 0;
+        this.fireT = this.green ? 0.22 : 0.2; if (!G.Rewards.enabled.wand) this.ammo3.seed--; this.shootT = 0.2;
+        const up = !this.crouch && I.held('up'), diag = I.held('left') || I.held('right'), base = up ? (diag ? -0.8 : -1.45) : 0;
         const ai = up && !this.crouch ? (this.onGround ? 0 : 2) + (diag ? 1 : 0) : -1; // кадр листа v10/v11_gunaim
         for (const a of this.green ? [-0.15, 0, 0.15] : [0]) {
           const ang = base + a, sp = 480;
-          const mz = ai >= 0 ? (this.green ? [[15, 92], [36, 60], [14, 91], [36, 60]] : [[21, 96], [35, 64], [13, 93], [38, 63]])[ai] // дуло по кадрам v10/v11_gunaim
-            : this.green ? (this.crouch ? [34, 37] : [34, 46]) : (this.crouch ? [29, 27] : [30, 45]); // дуло по кадрам v10/v11_gun
+          const mz = Spr.blasterTip(this,ai) || (ai >= 0 ? (this.green ? [[15, 92], [36, 60], [14, 91], [36, 60]] : [[21, 96], [35, 64], [13, 93], [38, 63]])[ai] // дуло по кадрам v10/v11_gunaim
+            : this.green ? (this.crouch ? [34, 37] : [34, 46]) : (this.crouch ? [29, 27] : [30, 45])); // дуло по кадрам v10/v11_gun
           const s = new L3.Shot('juice', this.x + this.facing * mz[0], this.y - mz[1], this.facing);
           s.vx = Math.cos(ang) * sp * this.facing; s.vy = Math.sin(ang) * sp; if (up && base < -1.2) s.vx = Math.sin(a) * sp * 0.6 + this.facing * 20;
           s.grav = 60; s.dmg = this.green ? 2 : 3; s.green = this.green; s.seed = true; s.pierce = this.green ? 1 : 0;
@@ -903,10 +903,10 @@ L4.DRAW_BG = {
   club(c, cx) {
     if (cx < 0) { const k = this.o.escort && L3.img.club_lobby_z ? 'club_lobby_z' : 'club_lobby', m = window.WALLS3[k]; L4.drawWallStrip(c, k, -m.w / m.h * (L4.GROUND / m.floor), 0, cx, 0, null); } // пол под боковой стеной, левее нуля
     for (const z of L4.ZONES.club) if (z.wall !== 'club_back') L4.drawWallStrip(c, this.o.escort && L3.img[z.wall + '_z'] ? z.wall + '_z' : z.wall, z.x0, z.x1, cx, 0, null);
-    const bx = L4.BACK_X - cx; if (bx < W && L4.img.club_back3) c.drawImage(L4.img.club_back3, bx, 0, W, H);
+    const bx = L4.BACK_X - cx; if (bx < W && L4.img.club_back3) c.drawImage(L4.img.club_back3, bx, 0, L4.CLUB_W - L4.BACK_X, H);
     const kx = 2470 - cx; if (!this.o.escort && kx > -200 && kx < W + 200) Spr.draw(c, 'cabstage', this.o.escort ? 3 : [0, 1, 0, 2, 0, 3][Math.floor(G.t * 2.4) % 6], kx, L4.GROUND - 10, 1, { scale: 0.7 });
   },
-  tower(c) { const im = L4.img['hotel_f' + (this.floor + 1)] || L4.img.hotel_floor2; if (im) c.drawImage(im, 0, 0, W, H); G.text('ЭТАЖ ' + (this.floor + 1), 20, 44, { size: 8, color: '#ff8ad8', outline: true }); },
+  tower(c) { const im = L4.img['hotel_f' + (this.floor + 1)] || L4.img.hotel_floor2; if (im) c.drawImage(im, 0, 0, 640, H); G.text('ЭТАЖ ' + (this.floor + 1), 20, 44, { size: 8, color: '#ff8ad8', outline: true }); },
   room(c) { // стена сжата, пол растянут: линия плинтуса поднята на ~20 px, ноги и мебель стоят на полу, а не на стыке
     const r = this.roomData, k = L4.ROOM_IMG[r.id % 9], rn = L4.ROOM_NEW[k], nimg = rn && L4.img['room' + k + 'n'];
     if (nimg) { const K = L4.ROOM_K; c.save(); c.translate(320, L4.GROUND); c.scale(K, K); c.translate(-320, -L4.GROUND); c.drawImage(nimg, 0, rn.dy, W, H); c.drawImage(nimg, 0, 0, nimg.width, nimg.height * rn.dy / H, 0, 0, W, rn.dy); c.restore(); return; }

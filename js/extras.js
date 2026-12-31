@@ -30,6 +30,20 @@ G.Extras = Extras;
 
   // кадры анимации -> [[img, f], ...]; null — ещё не загружено/нет
   function resolve(a) {
+    if(a.roach){
+      const frames=[]
+      for(const id of a.roach){
+        const key='roach/'+id
+        if(!imgCache[key]){
+          imgCache[key]={loading:true}
+          G.loadImage('assets/l3/roach_f/f_'+id+'.png').then(img=>imgCache[key]={img}).catch(()=>imgCache[key]={})
+        }
+        const im=imgCache[key].img
+        if(im)frames.push([im,[0,0,im.width,im.height,im.width/2,im.height]])
+      }
+      if(a.roach.some(id=>imgCache['roach/'+id].loading))return {loading:true}
+      return frames.length?{frames,fps:4}:null
+    }
     if (a.file) {
       const key = 'P:' + a.file;
       if (!imgCache[key]) { imgCache[key] = { loading: true }; G.loadImage('assets/spr/' + a.file).then(im => { imgCache[key] = im ? { img: im } : { none: true }; }).catch(() => { imgCache[key] = { none: true }; }); }
@@ -98,9 +112,8 @@ G.Extras = Extras;
       moves: 'Падение сверху, выводок', weak: 'Не стоять под ним' },
     { lv: 3, name: 'МОЛЬ', anims: [S('Полёт', 'moth', [0, 1, 2, 3, 2, 1], 10), S('Атака', 'moth', [4], 1), S('Сбита', 'moth', [5], 1)],
       bio: 'Ищет норковую шубу, а находит Валерин пуховик. Плюётся пылью и обиженно фыркает.', moves: 'Плевок пылью', weak: 'Тапок в воздухе' },
-    { lv: 3, boss: true, name: 'ЦАРЬ-ТАРАКАН', anims: [S('Облики', 'boss5', [0, 1, 2, 3, 4, 5], 1.5)],
-      bio: 'Огромный глюк, вылезший из унитаза. Главный по тараканьему общежитию. Машет четырьмя лапами, плюётся и топает так, что звенит посуда.',
-      moves: 'Лапы-клешни, плевки, луч, топот', weak: 'Голова, когда опускает лапы' },
+    { lv: 3, boss: true, name: 'ЦАРЬ-ТАРАКАН', anims: [['Обрез','base sg1 sg2 sg3 sg4 sg5'],['Газета','base ppU2 pp2 pp3'],['Дихлофос','base sp1 sp2 sp3 sp4'],['Топот','stU stD'],['Кислота','acC acS acS2']].map(([n,ids])=>({n,roach:ids.split(' ')})),
+      bio: 'Царь тараканов занял туалет. В одной лапе газета, в другой обрез. Остальные две тоже заняты.', moves:'Обрез, газета, дихлофос, топот и кислота',weak:'Отстреливай лапы с оружием и уклоняйся от кислоты' },
     // ур.4
     { lv: 4, name: 'ЗОМБИ-ГОСТЬ КЛУБА', anims: [AN('Ходьба', 'zombie', 'walk'), AN('Атака', 'zombie', 'attack'), AN('Ходьба (2)', 'zomb3', 'walk'), AN('Атака (2)', 'zomb3', 'attack'), AN('Нокаут', 'zombie', 'ko')],
       bio: 'Пришёл отдохнуть, выпил «фирменный коктейль» — и теперь стонет и бродит по залу. Хочет обнять всех без разбора.',
@@ -210,17 +223,17 @@ G.Extras = Extras;
       bio: 'Правая рука Господина Икс и мастер перевоплощений: меняет маски и принимает облик прошлых боссов. В конце уровня облит чем-то зелёным — и начал расти.',
       moves: 'Облики боссов, ракетная рука, рывок', weak: 'Ковш с жижей' },
     // ур.10
-    { lv: 10, name: 'ЛЕТУЧАЯ МЫШЬ ИЗ ПРЫЩА', anims: [X10('Полёт', 'm10A', ['bat0', 'bat1'], 8), X10('Атака', 'm10A', ['bat2'], 1), X10('Гибель', 'm10A', ['bat3'], 1)],
+    { lv: 10, name: 'ЛЕТУЧАЯ МЫШЬ ИЗ ПРЫЩА', anims: [X10('Полёт', 'm10A', ['bat0','bat1','bat2','bat3','bat2'], 8), X10('Атака', 'm10A', ['bat4'], 1), X10('Гибель', 'm10A', ['bat5'], 1)],
       bio: 'Вылупляется из прыщей гиганта Семёна. Мелкая, шустрая и очень противная.', moves: 'Налёт', weak: 'Одна пуля' },
-    { lv: 10, name: 'ЧЕРВЬ ИЗ ПРЫЩА', anims: [X10('Ползёт', 'm10A', ['worm0', 'worm1'], 6), X10('Атака', 'm10A', ['worm2'], 1), X10('Гибель', 'm10A', ['worm3'], 1)],
+    { lv: 10, name: 'ЧЕРВЬ ИЗ ПРЫЩА', anims: [X10('Ползёт', 'm10A', ['worm0','worm1','worm2','worm3','worm2'], 6), X10('Атака', 'm10A', ['worm4'], 1), X10('Гибель', 'm10A', ['worm5'], 1)],
       bio: 'Ещё один подарок от Семёна. Выползает из крыши и кусается.', moves: 'Укус', weak: 'Пули' },
-    { lv: 10, name: 'ГЛАЗ ИЗ ПРЫЩА', anims: [X10('Парит', 'm10B', ['eye0', 'eye1'], 6), X10('Луч', 'm10B', ['eye2'], 1), X10('Гибель', 'm10B', ['eye3'], 1)],
+    { lv: 10, name: 'ГЛАЗ ИЗ ПРЫЩА', anims: [X10('Парит', 'm10B', ['eye0','eye1','eye2','eye3','eye2'], 6), X10('Луч', 'm10B', ['eye4'], 1), X10('Гибель', 'm10B', ['eye5'], 1)],
       bio: 'Летающий глаз, который всё видит и стреляет лучом.', moves: 'Луч', weak: 'Пули' },
-    { lv: 10, name: 'КЛЯКСА', anims: [X10('Прыгает', 'm10B', ['blob0', 'blob1'], 6), X10('Атака', 'm10B', ['blob2'], 1), X10('Гибель', 'm10B', ['blob3'], 1)],
+    { lv: 10, name: 'КЛЯКСА', anims: [X10('Прыгает', 'm10B', ['blob0','blob1','blob2','blob3','blob2'], 6), X10('Атака', 'm10B', ['blob4'], 1), X10('Гибель', 'm10B', ['blob5'], 1)],
       bio: 'Зелёная капля жижи, которая решила жить своей жизнью.', moves: 'Прыжок на Валеру', weak: 'Пули' },
-    { lv: 10, name: 'ПАУК ИЗ ПРЫЩА', anims: [X10('Бежит', 'm10C', ['spider0', 'spider1'], 8), X10('Атака', 'm10C', ['spider2'], 1), X10('Гибель', 'm10C', ['spider3'], 1)],
+    { lv: 10, name: 'ПАУК ИЗ ПРЫЩА', anims: [X10('Бежит', 'm10C', ['spider0','spider1','spider2','spider3','spider2'], 8), X10('Атака', 'm10C', ['spider4'], 1), X10('Гибель', 'm10C', ['spider5'], 1)],
       bio: 'Восемь ног, ноль совести. Носится по крышам.', moves: 'Укус', weak: 'Пули' },
-    { lv: 10, name: 'ЖАБА ИЗ ПРЫЩА', anims: [X10('Прыгает', 'm10C', ['toad0', 'toad1'], 6), X10('Язык', 'm10C', ['toad2'], 1), X10('Гибель', 'm10C', ['toad3'], 1)],
+    { lv: 10, name: 'ЖАБА ИЗ ПРЫЩА', anims: [X10('Прыгает', 'm10C', ['toad0','toad1','toad2','toad3','toad2'], 6), X10('Язык', 'm10C', ['toad4'], 1), X10('Гибель', 'm10C', ['toad5'], 1)],
       bio: 'Хватает Валеру длинным языком и тянет к себе.', moves: 'Язык', weak: 'Пули' },
     { lv: 10, name: 'ПОДЛОДКА', anims: [X10('Всплывает', 'sub10', ['sub'], 1), X10('Залп', 'sub10', ['sub', 'subFire'], 3), X10('Люк', 'sub10', ['subOpen'], 1), X10('Ракета', 'sub10', ['missile'], 1)],
       bio: 'Подводники с капитаном решили, что Валера — враг флота. Пускают ракеты из-под воды.', moves: 'Ракеты', weak: 'Пока открыт люк' },
@@ -282,6 +295,42 @@ G.Extras = Extras;
     .sort((a, b) => ((a.e.kind === 'hero' ? 0 : 1) - (b.e.kind === 'hero' ? 0 : 1)) || (a.e.kind === 'hero' ? 0 : a.e.lv - b.e.lv) || (RANK[a.e.kind] - RANK[b.e.kind]) || (a.i - b.i)).map(o => o.e);
   BEST.length = 0; BEST.push(...ALL);
   Extras.BEST = BEST;
+  // Discover an entry on its first visible in-game frame. Never count galleries or loading.
+  const keySeen='valera_contacts_v1', seen=new Set(['1:ВАЛЕРА']), sheets=new Map()
+  try {const ids=JSON.parse(localStorage.getItem(keySeen)||'[]');if(Array.isArray(ids))for(const id of ids)seen.add(id)} catch {}
+  const entryID=e=>e.lv+':'+e.name
+  const known=e=>seen.has(entryID(e))
+  function reveal(e){
+    if(!e||known(e)||typeof App==="undefined"||App.state!=='play')return
+    seen.add(entryID(e))
+    try{localStorage.setItem(keySeen,JSON.stringify([...seen]))}catch{}
+  }
+  for(const e of BEST)for(const a of e.anims){
+    const sh=a.set||a.sh;if(!sh)continue
+    if(!sheets.has(sh))sheets.set(sh,[])
+    sheets.get(sh).push({e,a})
+  }
+  const speakers={vova:'ВОВА',vova6:'ВОВА',seller:'ПРОДАВЩИЦА',natasha:'НАТАШКА-КРАНОВЩИЦА',kesha:'КЕША',mrx:'ГОСПОДИН ИКС',grab:'ГРАБЛИОНОК',sanya:'ПРОФЕССОР САНЯ',sanya2:'ПРОФЕССОР САНЯ',basov:'БАСОВ',deno:'ДЕНИС О.',dench:'ДЕНИС Ч.',maid:'ГОРНИЧНАЯ',nurse:'МЕДСЕСТРА',stas:'СТАС',yurik:'ЮРИК',vande:'ВАНДЕЛОРД',capt:'ПОДВОДНИКИ',sailor:'ПОДВОДНИКИ'}
+  Extras.meet=name=>reveal(BEST.find(e=>e.name===name))
+  Extras.dialogue=who=>{if(speakers[who])Extras.meet(speakers[who])}
+  Extras.observe=(sh,i,x,y,c)=>{
+    const group=sheets.get(sh)
+    if(!group||typeof App==="undefined"||App.state!=='play')return
+    for(const {e,a} of group){
+      if(known(e))continue
+      if(a.fr&&!a.fr.includes(i)){
+        const names=LV[a.src]?.data?.()?.[sh]?.n
+        if(!names||!a.fr.includes(typeof i==='string'?names.indexOf(i):names[i]))continue
+      }
+      if(c?.getTransform){
+        const m=c.getTransform(),sx=x*m.a+y*m.c+m.e,sy=x*m.b+y*m.d+m.f
+        if(sx<0||sx>c.canvas.width||sy<0||sy>c.canvas.height+8)return
+      }else if(x<0||x>W||y<0||y>H+4)return
+      reveal(e)
+    }
+  }
+
+
   const TAG = { hero: ['ГЕРОЙ', '#8cf08c'], npc: ['ПЕРСОНАЖ', '#8cd0ff'], villain: ['ЗЛОДЕЙ', '#ff5a5a'], foe: ['ВРАГ', '#ff8a6a'], boss: ['БОСС', '#ffd84a'] };
 
   // масштаб и кадры записи считаются один раз, когда все кадры доступны
@@ -345,6 +394,7 @@ G.Extras = Extras;
       const i = B.top + r; if (i >= BEST.length) break;
       const e = BEST[i], y = 32 + r * 13, sel = i === B.sel;
       if (sel) Art.R(c, 9, y - 2, 194, 12, 'rgba(240,106,20,0.35)');
+      if(!known(e)){G.text('???',36,y,{color:sel?'#fff':'#657587'});continue}
       G.text(e.kind === 'hero' ? ' +' : String(e.lv).padStart(2, ' '), 14, y, { color: e.kind === 'hero' ? '#8cf08c' : LV_COLOR[e.lv], shadow: false });
       const nc = sel ? '#fff' : e.kind === 'foe' ? '#9aa4ae' : TAG[e.kind][1];
       G.text((e.boss ? '* ' : '') + e.name, 36, y, { color: nc, shadow: false, size: e.name.length > 18 ? 6 : 8 });
@@ -355,6 +405,7 @@ G.Extras = Extras;
     const e = BEST[B.sel], px = 212, pw = W - px - 8;
     Art.R(c, px, 28, pw, 176, '#050608');
     Art.R(c, px, 180, pw, 1, '#2a2e36');
+    if(!known(e)){G.text('ЕЩЁ НЕ ВСТРЕЧАЛСЯ',px+pw/2,100,{align:'center',color:'#9aa4ae'});return}
     G.text(e.name, px + 8, 34, { size: e.name.length > 16 ? 8 : 12, color: e.kind === 'foe' ? '#fff' : TAG[e.kind][1], outline: true });
     G.text(TAG[e.kind][0] + (e.kind === 'hero' ? '' : ' · УР. ' + e.lv), px + pw - 8, 36, { align: 'right', color: e.kind === 'hero' ? '#8cf08c' : LV_COLOR[e.lv] });
     if (!prep(e)) G.text('ЗАГРУЗКА...', px + pw / 2, 110, { align: 'center', color: '#5a6068' });

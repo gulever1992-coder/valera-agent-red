@@ -76,7 +76,7 @@ G.Impatient = (() => {
   function draw(c,p,x,y,facing=1,scale=1) {
     const t = elapsed - start;
     if (!owner || owner !== p || t < 0 || t >= end) return false;
-    sprite(c,row,t,x,y,facing,scale);
+    sprite(c,row,t,x,y,facing,scale*G.Rewards.size());
     if (t >= 0.22 && t < 2.57) {
       // Камера уровня и масштаб мобильного холста уже применены.
       const m = c.getTransform();

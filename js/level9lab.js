@@ -91,7 +91,7 @@
           // прицел
           P.aim = !P.onG ? (Dn ? 'air' : U && mv ? 'diag' : U ? 'up' : 'fwd') : crouch ? (U ? 'cdiag' : 'crouch') : U && mv ? 'diag' : U ? 'up' : Dn && mv ? 'down' : 'fwd';
           // огонь / приклад
-          if (I.held('punch') && P.fireT <= 0) P.fire(lv);
+          if (I.held('punch') && P.fireT <= 0 && P.st !== 'roll') P.fire(lv);
           if (I.pressed('throw') && P.gren > 0) { P.gren--; P.throwGren(); }
         }
       }
@@ -136,18 +136,37 @@
       if (M.camLock) { const k = M.camLock(P); if (k) { c.x = clamp(c.x, k[0], k[1] - G.VW / (M.zoom || 1)); } }
     },
     // ---- стрельба
-    muzzle() { const a = AIM[P.aim]; return [P.x + P.dir * a.mx, P.y - a.my, a.a]; },
+    gunPose(){
+      let sh = 'vAim9', fr = 'stand';
+      const run4 = (P.t * 10 | 0) % 4, run8 = (P.t * 12 | 0) % 8;
+      if (P.st === 'climb') { sh = 'vClimb9'; fr = 'c' + ((P.climbT * 8 | 0) % 4); }
+      else if (P.st === 'hurt') { sh = 'vClimb9'; fr = P.stT < 0.15 ? 'hit' : 'stagger'; }
+      else if (P.st === 'roll') { sh = 'vRoll9'; fr = 'roll' + Math.min(3, P.stT / 0.38 * 4 | 0); }
+      else if (P.st === 'butt') { sh = 'vRoll9'; fr = 'butt' + Math.min(3, P.stT / 0.32 * 4 | 0); }
+      else if (P.st === 'jump') { sh = 'vJump9'; fr = P.aim === 'air' ? 'fallDown' : P.aim === 'diag' || P.aim === 'up' ? (sh = 'vAim9', P.aim) : P.vy < -200 ? 'rise' : P.vy < 150 ? ['flip1', 'flip2', 'flip3'][(P.t * 9 | 0) % 3] : 'fallDiag'; }
+      else if (P.st === 'crouch') fr = P.aim === 'cdiag' ? 'crouchDiag' : P.fireA > 0 ? 'crouchFire' : 'crouch';
+      else if (P.st === 'run') { if (P.aim === 'diag') { sh = 'vRunUD9'; fr = 'u' + run4; } else if (P.aim === 'down') { sh = 'vRunUD9'; fr = 'd' + run4; } else { sh = 'vRun9'; fr = 'r' + run8; } }
+      else fr = P.aim === 'diag' ? 'diag' : P.aim === 'up' ? 'up' : P.aim === 'down' ? 'down' : P.fireA > 0 ? 'fire' : 'stand';
+
+      if(P.fireA>0&&P.st==='jump'&&P.aim!=='air'){sh='vAim9';fr=P.aim==='diag'||P.aim==='up'?P.aim:'fire'}
+      if(P.weap!=='rifle'&&L9D[sh+'_'+P.weap])sh+='_'+P.weap
+      return [sh,fr]
+    },
+    muzzle(){
+      const a=AIM[P.aim],tip=Spr.gunTip(...P.gunPose())
+      return tip?[P.x+P.dir*tip[0],P.y+1+tip[1],a.a]:[P.x+P.dir*a.mx,P.y-a.my,a.a]
+    },
     fire(lv) {
-      const w = WEAP[P.weap]; if (w.ammo != null && P.ammo[P.weap] <= 0) { P.weap = 'rifle'; lv.say('ПАТРОНЫ КОНЧИЛИСЬ — АВТОМАТ', 1.4); return; }
+      const w = G.Rewards.enabled.wand ? {...WEAP.plasma,rate:0.2,ammo:null} : WEAP[P.weap]; if (w.ammo != null && P.ammo[P.weap] <= 0) { P.weap = 'rifle'; lv.say('ПАТРОНЫ КОНЧИЛИСЬ — АВТОМАТ', 1.4); return; }
       // вплотную — приклад
       const near = P.foes.find(f => !f.dead && Math.abs(f.x - (P.x + P.dir * 30)) < 26 && Math.abs(f.y - P.y) < 30 && P.aim === 'fwd' && P.onG);
       if (near) { P.st = 'butt'; P.stT = 0; P.fireT = 0.35; Sound.play('punch'); near.hit(3, P.dir, 'melee'); return; }
       P.fireT = w.rate; P.fireA = 0.1; lv.stats.shots++;
       if (w.ammo != null) P.ammo[P.weap]--;
       const [mx, my, a0] = P.muzzle(), ang = P.dir > 0 ? a0 : Math.PI - a0;
-      const shoot = (ang, oy = 0) => P.bul.push({ x: mx, y: my + oy, vx: Math.cos(ang) * w.sp, vy: Math.sin(ang) * w.sp, dmg: w.dmg, w: P.weap, t: 0, hits: [] });
-      if (w.dual) { shoot(ang, -3); shoot(ang + 0.06, 3); } else shoot(ang + (w.spread ? rnd(-w.spread, w.spread) : 0));
-      Sound.play(P.weap === 'rocket' ? 'boom' : P.weap === 'plasma' ? 'zap' : 'shot', P.weap === 'rocket' ? 0.4 : 1);
+      const shoot = (ang, oy = 0) => P.bul.push({ x: mx, y: my + oy, vx: Math.cos(ang) * w.sp, vy: Math.sin(ang) * w.sp, dmg: w.dmg, w: G.Rewards.enabled.wand?'plasma':P.weap, t: 0, hits: [] });
+      if (w.dual) { shoot(ang); shoot(ang + 0.06); } else shoot(ang + (w.spread ? rnd(-w.spread, w.spread) : 0));
+      Sound.play(G.Rewards.enabled.wand ? 'zap' : P.weap === 'rocket' ? 'boom' : P.weap === 'plasma' ? 'zap' : 'shot', P.weap === 'rocket' ? 0.4 : 1);
       P.fx.push({ sh: 'fxL9', gunFlash: true, fr: ['muzzle'], x: mx, y: my, s: P.weap === 'mini' ? 0.5 : 0.35, t: 0, life: 0.06, rot: ang, add: 1 });
     },
     throwGren() { const [mx, my] = P.muzzle(); P.bul.push({ x: mx, y: my - 6, vx: P.dir * 230, vy: -320, grav: 1, dmg: 6, w: 'gren', t: 0, hits: [], blast: 52 }); Sound.play('throw'); },
@@ -257,27 +276,19 @@
       if (P.hide) return;     // спрятан картой (например, внутри капсулы-лифта)
       if (P.inv > 0 && (P.t * 16 | 0) % 2 && P.st !== 'hurt') return;
       if (G.Impatient.draw(c, P, P.x, P.y + 1, P.dir)) return;
-      const fl = P.dir < 0; let sh = 'vAim9', fr = 'stand';
-      const run4 = (P.t * 10 | 0) % 4, run8 = (P.t * 12 | 0) % 8;
-      if (P.st === 'climb') { sh = 'vClimb9'; fr = 'c' + ((P.climbT * 8 | 0) % 4); }
-      else if (P.st === 'hurt') { sh = 'vClimb9'; fr = P.stT < 0.15 ? 'hit' : 'stagger'; }
-      else if (P.st === 'roll') { sh = 'vRoll9'; fr = 'roll' + Math.min(3, P.stT / 0.38 * 4 | 0); }
-      else if (P.st === 'butt') { sh = 'vRoll9'; fr = 'butt' + Math.min(3, P.stT / 0.32 * 4 | 0); }
-      else if (P.st === 'jump') { sh = 'vJump9'; fr = P.aim === 'air' ? 'fallDown' : P.aim === 'diag' || P.aim === 'up' ? (sh = 'vAim9', P.aim) : P.vy < -200 ? 'rise' : P.vy < 150 ? ['flip1', 'flip2', 'flip3'][(P.t * 9 | 0) % 3] : 'fallDiag'; }
-      else if (P.st === 'crouch') fr = P.aim === 'cdiag' ? 'crouchDiag' : P.fireA > 0 ? 'crouchFire' : 'crouch';
-      else if (P.st === 'run') { if (P.aim === 'diag') { sh = 'vRunUD9'; fr = 'u' + run4; } else if (P.aim === 'down') { sh = 'vRunUD9'; fr = 'd' + run4; } else { sh = 'vRun9'; fr = 'r' + run8; } }
-      else fr = P.aim === 'diag' ? 'diag' : P.aim === 'up' ? 'up' : P.aim === 'down' ? 'down' : P.fireA > 0 ? 'fire' : 'stand';
+      const fl = P.dir < 0; let [sh,fr]=P.gunPose();
       if (P.st === 'butt' && P.weap !== 'rifle' && Spr.valeraPose?.(c, 'butt_' + P.weap, Math.min(3, P.stT / 0.32 * 4 | 0), P.x, P.y + 1, 1, { flip: fl })) return;
       if (P.weap !== 'rifle' && L9D['vJump9_' + P.weap] && (sh === 'vClimb9' && (fr === 'hit' || fr === 'stagger') || sh === 'vRoll9')) {     // эти кадры есть только с автоматом — берём позы с текущим оружием, чтобы не мигал автомат
         if (sh === 'vClimb9') { sh = 'vJump9'; fr = 'land'; } else if (fr.startsWith('roll')) { sh = 'vJump9'; fr = ['flip1', 'flip2', 'flip3', 'land'][+fr.slice(4)]; } else { sh = 'vAim9'; fr = 'fire'; } }
-      if (P.weap !== 'rifle' && L9D[sh + '_' + P.weap]) sh += '_' + P.weap;     // в руках то оружие, которое подобрал
+      if (P.weap !== 'rifle' && !sh.endsWith('_'+P.weap) && L9D[sh + '_' + P.weap]) sh += '_' + P.weap;     // в руках то оружие, которое подобрал
       if (P.fireA > 0 && !['roll','butt','hurt','climb'].includes(P.st) && !fr.startsWith('flip')) {
-        const muzzle = Spr.valeraMuzzle?.(sh, L9.N[sh]?.[fr]);
+        const muzzle = Spr.gunTip(sh,fr);
         if (muzzle) P.flashPoint = [P.x + P.dir * muzzle[0], P.y + 1 + muzzle[1]];
       }
       S(c, sh, fr, P.x, P.y + 1, 1, { flip: fl });     // присед в том же масштабе, что и стойка (голова и тело не уменьшаются)
     },
     drawBullet(c, b) {
+      if (G.Rewards.enabled.wand && b.w!=='gren') return G.Rewards.bolt(c,b.x,b.y,Math.atan2(b.vy,b.vx));
       const a = Math.atan2(b.vy, b.vx);
       if (b.w === 'gren') { S(c, 'pick9', 'grenades', b.x, b.y, 0.35, { rot: b.t * 10 }); return; }
       if (b.w === 'rocket' && L9D.rocketL9) S(c, 'rocketL9', 'rocket', b.x, b.y, 0.45, { rot: a });     // ракета целиком (корпус + пламя), без сложения цветов

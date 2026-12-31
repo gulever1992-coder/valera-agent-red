@@ -86,7 +86,7 @@ L6.Player = class extends Game.Player {
     if (this.growT > 0) { this.growT -= dt; if (this.growT <= 0) { this.scT = 1; G.say(this, 'Эффект гриба прошёл...', 1.2); } }
     this.sc = U.approach(this.sc, this.scT, dt * 0.9);
     this.headH = 86 * this.sc;
-    this.animSet = this.hasWand ? 'valera6w' : 'valera6';
+    this.animSet = (this.hasWand || G.Rewards.enabled.wand) ? 'valera6w' : 'valera6';
     if (this.spellT > 0) this.spellT -= dt;
     if (this.freeT > 0) this.freeT -= dt;
     if (this.sunk) { this.animT += dt; this.vx = 0; this.vy = 0; this.crouch = false; return; }   // проваливается в пентаграмму (L6.Void)
@@ -119,7 +119,7 @@ L6.Player = class extends Game.Player {
       if (this.overheat) { this.heat = Math.max(0, (this.heat || 0) - dt * 0.42); if (this.heat <= 0) { this.overheat = false; FX.popText(this.x, this.y - 92 * s, 'ОСТЫЛА!', '#8cd0ff'); } }
       else if (G.t - (this.lastCastT || -9) > 0.3) this.heat = Math.max(0, (this.heat || 0) - dt * 0.6);
     }
-    const wandOn = this.hasWand && this.wmode === 'wand' && (this.rapid || this.castCool <= 0) && !this.overheat;   // пока палочка перезаряжается — бьём кулаками
+    const wandOn = G.Rewards.enabled.wand || (this.hasWand && this.wmode === 'wand' && (this.rapid || this.castCool <= 0) && !this.overheat);   // пока палочка перезаряжается — бьём кулаками
     if (ctl && !wandOn && I.pressed('punch') && (!this.atk || this.atk.t > this.atk.dur * 0.7) && this.castT <= 0) {
       const idx = this.comboT > 0 || this.atk ? (this.combo + 1) % 3 : 0;
       this.combo = idx;
@@ -139,11 +139,13 @@ L6.Player = class extends Game.Player {
       }
       if (a.t >= a.dur) { this.atk = null; this.comboT = 0.35; }
     }
-    const want = this.rapid ? (I.pressed('throw') || (wandOn && I.pressed('punch'))) : (I.held('throw') || (wandOn && I.held('punch')));
-    if (ctl && this.hasWand && want && this.castCool <= 0 && !this.atk && !this.overheat) { this.cast(world, I); this.castMax = this.castCool = this.rapid ? 0.22 : 5;
-      if (this.rapid) { this.lastCastT = G.t; this.heat = (this.heat || 0) + 0.13; if (this.heat >= 1) { this.heat = 1; this.overheat = true; Sound.play('clank'); FX.popText(this.x, this.y - 104 * s, 'ПЕРЕГРЕВ!', '#ff6040'); G.say(this, 'Палочка перегрелась!', 1.0); } } }
+    const unlimited = G.Rewards.enabled.wand;
+    if (unlimited) { this.heat=0; this.overheat=false; }
+    const want = this.rapid && !unlimited ? (I.pressed('throw') || (wandOn && I.pressed('punch'))) : (I.held('throw') || (wandOn && I.held('punch')));
+    if (ctl && this.hasWand && want && this.castCool <= 0 && !this.atk && !this.overheat) { this.cast(world, I); this.castMax = this.castCool = unlimited ? 0.24 : this.rapid ? 0.22 : 5;
+      if (this.rapid && !unlimited) { this.lastCastT = G.t; this.heat = (this.heat || 0) + 0.13; if (this.heat >= 1) { this.heat = 1; this.overheat = true; Sound.play('clank'); FX.popText(this.x, this.y - 104 * s, 'ПЕРЕГРЕВ!', '#ff6040'); G.say(this, 'Палочка перегрелась!', 1.0); } } }
     else if (ctl && this.overheat && I.pressed('throw') && Math.random() < 0.5) FX.popText(this.x, this.y - 92 * s, 'ПЕРЕГРЕВ!', '#ff6040');   // в бою с боссом — выстрел на каждое нажатие, иначе перезарядка 5 с
-    else if (ctl && this.hasWand && !this.rapid && I.pressed('throw') && this.castCool > 0) FX.popText(this.x, this.y - 92 * this.sc, 'ПЕРЕЗАРЯДКА ' + Math.ceil(this.castCool) + ' С', '#8a93a0');
+    else if (!unlimited && ctl && this.hasWand && !this.rapid && I.pressed('throw') && this.castCool > 0) FX.popText(this.x, this.y - 92 * this.sc, 'ПЕРЕЗАРЯДКА ' + Math.ceil(this.castCool) + ' С', '#8a93a0');
   }
   cast(world, I) {
     let k; do { k = U.randi(0, SPELLS.length - 1); } while (k === this.lastSpell);
@@ -170,7 +172,7 @@ L6.Player = class extends Game.Player {
     if (this.forcePose) a = this.forcePose;
     else if (this.freeT > 0) a = 'py2';   // вырвался: кольца питона разлетаются
     else if (this.hurtT > 0) a = 'hurt';
-    else if (this.castT > 0 && this.hasWand) a = this.crouch ? 'castCrouch' : !this.onGround ? 'castAir' : this.aimUp ? 'castUp' : this.castT > 0.17 ? 'castWind' : 'castFire';
+    else if (this.castT > 0 && (this.hasWand || G.Rewards.enabled.wand)) a = this.crouch ? 'castCrouch' : !this.onGround ? 'castAir' : this.aimUp ? 'castUp' : this.castT > 0.17 ? 'castWind' : 'castFire';
     else if (this.atk?.low && this.atk.kind === 'punch' && Spr.ANIM[this.animSet].cPunch) a = this.atk.t < 0.05 ? 'crouch' : 'cPunch';
     else if (this.atk) a = this.atk.kind === 'upper' ? 'upper' : this.atk.side ? 'cross' : 'jab';
     else if (this.crouch) a = 'crouch';
@@ -190,6 +192,7 @@ L6.Player = class extends Game.Player {
     if (vc) { c.save(); c.beginPath(); if (vc.top) c.rect(vc.x - camX - 160, vc.y, 320, 500); else c.rect(vc.x - camX - 160, vc.y - 600, 320, 600); c.ellipse(vc.x - camX, vc.y, 46 * Math.max(1, sc * 0.8), 11, 0, 0, Math.PI * 2); c.clip(); }
     Spr.drawAnim(c, this.animSet, this.anim, this.animT, this.x - camX, this.y - camY, this.facing, { scale: sc });
     if (hit) Spr.drawAnim(c, this.animSet, this.anim, this.animT, this.x - camX, this.y - camY, this.facing, { scale: sc, flash: '#ff3030', alpha: 0.3 });
+    G.Rewards.draw(c,this,this.x-camX,this.y-camY);
     if (vc) c.restore();
   }
 };

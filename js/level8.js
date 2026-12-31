@@ -33,6 +33,7 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
   };
   // кадр листа: якорь в (x, y); s — масштаб
   L8.spr = (c, sh, i, x, y, s = 1, o = {}) => {
+    G.Extras?.observe(sh,i,x,y,c);
     const f = D()[sh].f[i], im = L8.img[sh]; if (!f || !im) return;
     if (Spr.valeraPose?.(c, sh, i, x, y, s, o)) return;
     const k = s * 0.5;
@@ -392,9 +393,9 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
     muzzle() { const p = this.pl, L = this.cx - p.x < -30;
       if (Spr.valeraPose) {
         const high = this.cy < 150;
-        const dx = L ? -50 : high ? 43 : 75;
+        const dx = L ? -50 : high ? 43 : 75, size=G.Rewards.size();
         const recoil = p.fireAnim > 0 ? (L ? 2 : -2) : 0;
-        return [p.x + dx + recoil, 364 - (L || high ? 95 : 91)];
+        return [p.x + dx*size*Spr.tipScaleX() + recoil, 364 + (p.fireAnim>0?1:0) - (L || high ? 95 : 91)*size];
       }
       return [p.x + (L ? -34 : 36), 364 - (L ? 108 : this.cy < 150 ? 118 : 104)]; }
     fire(dt, first) {
@@ -402,8 +403,8 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
       // удар прикладом по ближнему
       if (first) { const near = this.foes.find(f => !f.dead && f.clipY == null && f.z > 0.86 && Math.abs(f.x - this.cam - p.x) < 52); if (near) { p.st = 'butt'; p.stT = 0; near.hit(3); near.z = Math.max(0, near.z - 0.12); Sound.play('punch'); G.shake(2, 0.12); return; } }
       if (p.fireT > 0) return;
-      if (p.ammo <= 0) { if (p.res > 0) { p.st = 'reload'; p.stT = 0; } else if (first) Sound.play('blip'); return; }
-      p.ammo--; p.fireT = 0.105; p.fireAnim = 0.09; this.stats.shots++; Sound.play('shot');
+      if (!G.Rewards.enabled.wand && p.ammo <= 0) { if (p.res > 0) { p.st = 'reload'; p.stT = 0; } else if (first) Sound.play('blip'); return; }
+      if (!G.Rewards.enabled.wand) p.ammo--; p.fireT = 0.105; p.fireAnim = 0.09; this.stats.shots++; Sound.play('shot');
       const wx = this.cx + this.cam + rnd(-3, 3), wy = this.cy + rnd(-3, 3), m = this.muzzle();
       this.tracers.push({ x0: m[0], y0: m[1], x1: this.cx, y1: this.cy, t: 0 });
       this.fx.push({ sh: 'fx8', fr: [FXN.shell], x: m[0] + this.cam - 8, y: m[1] + 8, s: 0.7, t: 0, life: 0.4, vx: rnd(-50, -20), vy: -90, g: 500, rot: rnd(0, 6) });
@@ -463,7 +464,7 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
       if (this.S.drawMid) this.S.drawMid(this, c, cam);
       // Валера
       this.drawValera(c);
-      for (const t of this.tracers) { const k = 0.25 + t.t / 0.07 * 0.75, x = t.x0 + (t.x1 - t.x0) * k, y = t.y0 + (t.y1 - t.y0) * k; L8.spr(c, 'fx8', FXN.tracer, x, y, 1.1 - k * 0.6, { rot: Math.atan2(t.y1 - t.y0, t.x1 - t.x0) + Math.PI / 2 }); }
+      for (const t of this.tracers) { const k = 0.25 + t.t / 0.07 * 0.75, x = t.x0 + (t.x1 - t.x0) * k, y = t.y0 + (t.y1 - t.y0) * k; if(G.Rewards.enabled.wand) G.Rewards.bolt(c,x,y,Math.atan2(t.y1-t.y0,t.x1-t.x0)); else L8.spr(c, 'fx8', FXN.tracer, x, y, 1.1 - k * 0.6, { rot: Math.atan2(t.y1 - t.y0, t.x1 - t.x0) + Math.PI / 2 }); }
       L8.spr(c, 'fx8', p.fireAnim > 0 ? FXN.cross2 : FXN.cross, Math.round(this.cx), Math.round(this.cy), p.fireAnim > 0 ? 0.9 : 0.62);
       if (this.S.fg) for (const f of this.fgList) { const sx = f[1] - this.cam * 1.7; if (sx > -200 && sx < 840) L8.spr(c, this.S.fgSheet, f[0], sx, 384 + (f[2] || 0), f[3] || 1, { a: Math.abs(sx - p.x) < 120 ? 0.35 : 1 }); }
       if (this.S.drawFront) this.S.drawFront(this, c, cam);
@@ -518,14 +519,14 @@ G.loadImage('assets/l8/card.jpg').then(im => { L8.card = im; });
       const p = this.pl; if (this.cutImg) return;
       if (this.bars) L8.drawBossBars(c, this.bars);
       // общий HUD (hud.js): автомат (магазин/запас), здоровье, баланс, очки, значки; ВОГи и бронежилет — под балансом
-      HUD.drawFor(c, { hp: p.hp, maxHp: 100, score: this.score, weapons: { list: [{ id: 'rifle8', icon: HUD.imgIcon('rifle', 'АВТОМАТ'), n: p.st === 'reload' ? '--' : p.ammo + '/' + p.res }], cur: 0 } });
+      HUD.drawFor(c, { hp: p.hp, maxHp: 100, score: this.score, weapons: { list: [{ id: 'rifle8', icon: G.Rewards.enabled.wand ? HUD.imgIcon('wand','ПАЛОЧКА') : HUD.imgIcon('rifle', 'АВТОМАТ'), n: G.Rewards.enabled.wand ? 'МАГИЯ' : p.st === 'reload' ? '--' : p.ammo + '/' + p.res }], cur: 0 } });
       HUD.sub(c, 'ВОГ', { n: p.vog, icon: (c, x, y) => L8.spr(c, 'fx8', FXN.vog, x, y + 2, 0.3) });     // гранаты — под здоровьем
       if (p.vest > 0) for (let i = 0; i < p.vest; i++) L8.spr(c, 'fx8', FXN.vest, 82 + i * 14, 54, 0.28);   // строкой под балансом
       if (!this.bars && this.boss && !this.boss.gone) L8.drawBossBars(c, [this.boss]);
       if (this.left && !this.done) { G.text('ДОБЕЙ ВРАГОВ: ' + this.left, 320, 62, { align: 'center', size: 8, color: (this.t * 3 | 0) % 2 ? '#ff6a4a' : '#ffd84a', outline: true });
         if (this.endT > 6 && (this.t * 4 | 0) % 2) for (const f of this.foes) if (!f.dead) { const b = f.box(); L8.spr(c, 'fx8', FXN.warn, clamp(f.x - this.cam, 12, 628), Math.max(12, (b[3] > 0 ? b[1] : f.y - 60) - 10), 0.4); } }
       if (this.msgT > 0) G.text(this.msg, 320, this.bars ? 48 : 40, { align: 'center', size: 8, color: '#ffd84a', outline: true });
-      if (p.ammo <= 0 && p.res <= 0) G.text('ПАТРОНЫ КОНЧИЛИСЬ!', 320, 320, { align: 'center', size: 8, color: '#f66', outline: true });
+      if (!G.Rewards.enabled.wand && p.ammo <= 0 && p.res <= 0) G.text('ПАТРОНЫ КОНЧИЛИСЬ!', 320, 320, { align: 'center', size: 8, color: '#f66', outline: true });
     }
   };
 

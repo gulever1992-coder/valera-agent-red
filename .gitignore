@@ -35,3 +35,5 @@ trailer/*.mp4
 trailer/*.wav
 trailer/render.log
 logs/
+!tools/no_passenger_art/
+!tools/no_passenger_art/*.png

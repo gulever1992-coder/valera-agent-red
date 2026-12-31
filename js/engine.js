@@ -9,7 +9,7 @@ const H = 360, WIDE = (() => {
   return Math.max(640, Math.min(800, Math.round(180 * a) * 2));
 })();
 let W = 640;
-const G = { W, H, t: 0, dt: 0, debug: false, VER: '1210' };
+const G = { W, H, t: 0, dt: 0, debug: false, VER: '1217' };
 window.G = G;
 
 const canvas = document.getElementById('game');

@@ -33,6 +33,7 @@ WHO.semen = WHO.semen || { name: 'СЕМЁН', color: '#7cff6a', voice: 60 };
   L10.fr = (sh, i) => { const d = D()[sh]; if (!d) return null; return d.f[typeof i === 'number' ? i : L10.N[sh]?.[i]]; };
   // кадр листа: якорь (x, y); s — масштаб; o: rot, flip, a, sx, sy, add, comp
   L10.spr = (c, sh, i, x, y, s = 1, o = {}) => {
+    G.Extras?.observe(sh,i,x,y,c);
     const f = L10.fr(sh, i), im = L10.img[sh]; if (!f || !im) return;
     if (Spr.valeraPose?.(c, sh, typeof i === 'number' ? i : L10.N[sh]?.[i], x, y, s, o)) return;
     const k = s * 0.5;
