@@ -239,8 +239,8 @@ const LEVELS = [
   { id: 9, name: 'ПОДЗЕМКА', sub: 'Капсула, лаборатория, Семён', start: () => startLevel9() },
   { id: 10, name: 'ФИНАЛ', sub: 'Гигант-Семён. Крыши, небо, море', start: () => startLevel10() },
 ];
-// ТЕСТ: все уровни открыты. Вернуть открытие по прохождению — поставить OPEN_ALL = false
-const OPEN_ALL = false;
+// ТЕСТ: только ссылка ?unlock=1 открывает все уровни; обычное прохождение не меняется.
+const OPEN_ALL = new URLSearchParams(location.search).get('unlock') === '1';
 function progress() { if (OPEN_ALL) return 99; try { return +(localStorage.getItem('valera_progress') || 1); } catch (e) { return 1; } }
 function applyDiff(i) {
   const d = DIFFS[i];
